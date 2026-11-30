@@ -285,6 +285,53 @@ export function matchingOfferings(
       .sort((a, b) => a.price - b.price) ?? []
   );
 }
+
+// Use the same criteria for listed profiles, bookable slots and search hints.
+export function matchCatalogTutors(
+  tutors: Tutor[],
+  filters: Parameters<typeof filterTutors>[1],
+  available: Map<string, Group[]>,
+  onlyAvailable = false,
+) {
+  const slotsByTutor = new Map<string, Group[]>();
+  for (const [id, slots] of available) {
+    const matches = slots.filter(
+      (slot) =>
+        slot.price <= filters.maxPrice &&
+        (!filters.subject || slot.subject === filters.subject) &&
+        (!filters.exam || slot.exam === filters.exam) &&
+        (!filters.language || slot.language === filters.language) &&
+        (!filters.city || slot.city === filters.city),
+    );
+    if (matches.length) slotsByTutor.set(id, matches);
+  }
+  const matches = filterTutors(tutors, { ...filters, maxPrice: 100000 }).filter(
+    (tutor) =>
+      ((matchingOfferings(tutor, filters)[0]?.price ?? tutor.price) <=
+        filters.maxPrice || slotsByTutor.has(tutor.id)) &&
+      (!onlyAvailable || slotsByTutor.has(tutor.id)),
+  );
+  return { tutors: matches, slotsByTutor };
+}
+// Keep card facts and match explanations tied to the lesson that will actually be booked.
+export function catalogTutorDetails(tutor: Tutor, filters: Parameters<typeof filterTutors>[1], next?: Group) {
+  const direction = next
+    ? matchingOfferings(tutor, { subject: next.subject, exam: next.exam, language: next.language, city: next.city })
+      .find((offering) => !next.offering_id || offering.id === next.offering_id)
+    : matchingOfferings(tutor, filters)[0];
+  const display = next ? { ...tutor, subject: next.subject, exam: next.exam, language: next.language, city: next.city, price: next.price }
+    : direction ? { ...tutor, subject: direction.subject, exam: direction.exam, language: direction.languages.join(", "), city: direction.format === "online" ? "Онлайн" : direction.city, price: direction.price } : tutor;
+  const languages = next ? [next.language] : direction?.languages ?? [tutor.language];
+  const matches = [
+    filters.maxPrice < 100000 && display.price <= filters.maxPrice ? filters.maxPrice === 0 ? "Бесплатное занятие" : "В вашем бюджете" : "",
+    filters.language && languages.includes(filters.language) ? filters.language : "",
+    filters.city && display.city === filters.city ? filters.city : "",
+    filters.subject && display.subject === filters.subject ? filters.subject : "",
+    filters.exam && display.exam === filters.exam ? filters.exam : "",
+  ].filter(Boolean).slice(0, 3);
+  return { tutor: display, direction: next?.title || direction?.title || tutor.headline, matches };
+}
+
 // Illustrative profiles are never written to Supabase and cannot receive requests.
 export const DEMO_CATALOG: Catalog = {
   tutors: [

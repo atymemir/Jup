@@ -1,4 +1,6 @@
 "use client";
+import { LoadingState } from "./ui/LoadingState";
+import { Brand } from "./ui/Brand";
 
 import { CalendarSubscription } from "./lessons/CalendarSubscription";
 import { Calendar } from "./lessons/Calendar";
@@ -26,7 +28,8 @@ import {
   FB_EXAMS,
   FB_LANGUAGES,
   FB_SUBJECTS,
-  filterTutors,
+  matchCatalogTutors,
+  catalogTutorDetails,
   matchingOfferings,
   kazakhstanDate,
   lessonDate,
@@ -71,7 +74,11 @@ import {
 } from "./lib/authIntent";
 import desk from "./teacher/teacher.module.css";
 import { TutorReviews } from "./profiles/TutorReviews";
+import { CatalogGuide } from "./profiles/CatalogGuide";
+import { CatalogSearch } from "./catalog/CatalogSearch";
+import { catalogRelaxations } from "./lib/catalogRelaxations";
 import { SavedComparison } from "./profiles/SavedComparison";
+import { ShortlistBar } from "./profiles/ShortlistBar";
 import { TutorCard, tutorPortrait } from "./profiles/TutorCard";
 import { TutorPhoto, TutorForm, ProfilePage } from "./profiles/TutorProfile";
 import { Icon, type IconName } from "./ui/Icon";
@@ -344,6 +351,7 @@ export default function FindBuddy({
   const [showHistory, setShowHistory] = useState(false);
   const [cursor, setCursor] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [publicationOffering, setPublicationOffering] = useState("");
   const [video, setVideo] = useState(false);
   const [telegramAvailable, setTelegramAvailable] = useState(false);
@@ -560,33 +568,12 @@ export default function FindBuddy({
     }
     return byTutor;
   }, [shown.groups, userId, dashboard.bookings, now]);
-  const slotsByTutor = useMemo(() => {
-    const result = new Map<string, Group[]>();
-    for (const [id, slots] of availableSlotsByTutor) {
-      const affordable = slots.filter(
-        (slot) =>
-          slot.price <= filters.maxPrice &&
-          (!filters.subject || slot.subject === filters.subject) &&
-          (!filters.exam || slot.exam === filters.exam) &&
-          (!filters.language || slot.language === filters.language) &&
-          (!filters.city || slot.city === filters.city),
-      );
-      if (affordable.length) result.set(id, affordable);
-    }
-    return result;
-  }, [availableSlotsByTutor, filters]);
+  const { tutors: matchingTutors, slotsByTutor } = useMemo(
+    () => matchCatalogTutors(shown.tutors, filters, availableSlotsByTutor, onlyAvailable),
+    [shown.tutors, filters, availableSlotsByTutor, onlyAvailable],
+  );
   const tutors = useMemo(() => {
-    const matches = filterTutors(shown.tutors, {
-      ...filters,
-      maxPrice: initialFilters.maxPrice,
-    }).filter(
-      (t) =>
-        ((matchingOfferings(t, filters)[0]?.price ?? t.price) <=
-          filters.maxPrice ||
-          slotsByTutor.has(t.id)) &&
-        (view !== "saved" || saved.includes(t.id)) &&
-        (!onlyAvailable || slotsByTutor.has(t.id)),
-    );
+    const matches = matchingTutors.filter((t) => view !== "saved" || saved.includes(t.id));
     const first = (t: Tutor) => slotsByTutor.get(t.id)?.[0];
     const start = (t: Tutor) =>
       Date.parse(first(t)?.starts_at ?? "") || Number.MAX_SAFE_INTEGER;
@@ -598,7 +585,15 @@ export default function FindBuddy({
           a.price) -
         (first(b)?.price ?? matchingOfferings(b, filters)[0]?.price ?? b.price),
     );
-  }, [shown.tutors, filters, view, saved, slotsByTutor, onlyAvailable, sortBy]);
+  }, [matchingTutors, filters, view, saved, slotsByTutor, sortBy]);
+  const searchSuggestions = useMemo(
+    () => loading || tutors.length > 0 || view === "saved" ? [] : catalogRelaxations(
+      filters,
+      onlyAvailable,
+      (next, available) => matchCatalogTutors(shown.tutors, next, availableSlotsByTutor, available).tutors.length,
+    ),
+    [loading, tutors.length, view, filters, onlyAvailable, shown.tutors, availableSlotsByTutor],
+  );
   const focusTutor = tutors.length ? tutors[cursor % tutors.length] : null;
   const groups = shown.groups
     .filter(
@@ -761,6 +756,8 @@ export default function FindBuddy({
     setCursor(0);
   }
   const activeFilters = [
+    { label: filters.query ? "Поиск: " + filters.query : "", clear: () => filter("query", "") },
+    { label: filters.exam, clear: () => filter("exam", "") },
     { label: filters.subject, clear: () => filter("subject", "") },
     { label: filters.language, clear: () => filter("language", "") },
     { label: filters.city, clear: () => filter("city", "") },
@@ -787,28 +784,22 @@ export default function FindBuddy({
         (dashboard.tutor?.id === itemId ? dashboard.tutor : undefined))
       : undefined;
   function toggleSaved(id: string) {
-    if (!toggleShortlist(id))
+    const changed = toggleShortlist(id);
+    if (!changed)
       setError(
         "Избранное недоступно. Разрешите браузеру сохранять данные сайта.",
       );
+    return changed;
   }
   function tutorRow(tutor: Tutor) {
     const next = slotsByTutor.get(tutor.id)?.[0];
-    const direction = matchingOfferings(tutor, filters)[0];
-    const displayTutor = direction
-      ? {
-          ...tutor,
-          subject: direction.subject,
-          exam: direction.exam,
-          language: direction.languages.join(", "),
-          city: direction.format === "online" ? "Онлайн" : direction.city,
-          price: direction.price,
-        }
-      : tutor;
+    const details = catalogTutorDetails(tutor, filters, next);
     return (
       <TutorCard
         key={tutor.id + String(tutor.photo_version)}
-        tutor={displayTutor}
+        tutor={details.tutor}
+        direction={details.direction}
+        matches={details.matches}
         next={next}
         local={preview || demo}
         saved={saved.includes(tutor.id)}
@@ -999,7 +990,7 @@ export default function FindBuddy({
         </div>
         {booking.tutor_id === userId && (
           <p className={styles.meta}>
-            Комиссия FindBuddy в пилоте: {money(booking.commission)} · После
+            Комиссия Jup edu в пилоте: {money(booking.commission)} · После
             комиссии платформы: {money(booking.tutor_net)}.
           </p>
         )}
@@ -1034,7 +1025,7 @@ export default function FindBuddy({
               <p className={styles.meta}>
                 {booking.price === 0
                   ? "Бесплатное занятие. Оплата не требуется."
-                  : "FindBuddy не принимает оплату уроков в пилоте. Условия расчёта согласуются с преподавателем."}
+                  : "Jup edu не принимает оплату уроков в пилоте. Условия расчёта согласуются с преподавателем."}
               </p>
             )}
             <div className={styles.quietActions}>
@@ -1079,21 +1070,22 @@ export default function FindBuddy({
     );
   }
 
+  const showShortlist = !teacherMode && !demo && !loading && tab === "tutors" && subpage !== "profile" && savedTutors.length > 0;
   const Root = embedded ? "section" : "main";
   return (
     <Root
-      className={styles.page + (embedded ? " " + styles.embedded : "")}
+      className={styles.page + (embedded ? " " + styles.embedded : "") + (showShortlist ? " " + styles.withShortlist : "")}
       lang="ru"
     >
       <header className={styles.topline}>
         <Link
           href="/"
           className={styles.brand}
-          aria-label="findbuddy — главная"
+          aria-label="Jup edu — главная"
         >
-          findbuddy<span>.</span>
+          <Brand />
         </Link>
-        <nav className={styles.tabs} aria-label="Разделы findbuddy">
+        <nav className={styles.tabs} aria-label="Разделы Jup edu">
           {teacherMode ? (
             teacherPanels.map(([panel, label, icon]) => (
               <button
@@ -1232,24 +1224,12 @@ export default function FindBuddy({
           </button>
         </div>
       )}
-      {loading && (
-        <p role="status" className={styles.loading}>
-          Загружаем занятия…
-        </p>
-      )}
-      {preview && !demo && (
-        <div className={styles.previewBanner} role="note">
-          <strong>Демо-режим</strong>
-          <span>Тестовые анкеты и брони. Реальные деньги не списываются.</span>
-        </div>
-      )}
-      {!preview && !demo && (
+      {(loading || busy) && <div className="requestProgress" role="status"><span className="srOnly">{busy ? "Сохраняем изменения…" : "Загружаем занятия…"}</span></div>}
+      {loading && (teacherMode || (tab !== "tutors" && tab !== "groups") || subpage === "profile") && <LoadingState label="Открываем ваши занятия…" />}
+      {!demo && (
         <div className={styles.previewBanner} role="note">
           <strong>Бесплатный пилот</strong>
-          <span>
-            Участие в FindBuddy бесплатно, комиссия платформы — 0%. Уроки — по
-            цене преподавателя.
-          </span>
+          <span>Jup edu объединяет учеников и преподавателей. Комиссия платформы — 0%.</span>
         </div>
       )}
 
@@ -1279,6 +1259,8 @@ export default function FindBuddy({
             local={preview}
             photo={tutorPortrait(profile, preview || demo)}
             own={profile.id === userId}
+            saved={saved.includes(profile.id)}
+            save={demo || profile.id === userId ? undefined : () => toggleSaved(profile.id)}
             back={() =>
               profile.id === userId ? openTeacher("profile") : setTab("tutors")
             }
@@ -1336,118 +1318,23 @@ export default function FindBuddy({
         ))}
       {!teacherMode &&
         ((tab === "tutors" && subpage !== "profile") || tab === "groups") && (
-          <div className={styles.catalogSurface}>
-            <header
-              className={tab === "tutors" ? styles.hero : styles.groupHero}
-            >
-              <div>
-                <p className={styles.eyebrow}>
-                  Найдите своего человека для учёбы
-                </p>
-                <h1>
-                  {tab === "tutors" ? (
-                    <>
-                      Сложное станет
-                      <br />
-                      <em>понятным.</em>
-                    </>
-                  ) : (
-                    <>
-                      Занятия <em>в мини-группе.</em>
-                    </>
-                  )}
-                </h1>
-                <p className={styles.intro}>
-                  {tab === "tutors"
-                    ? "Выберите преподавателя под вашу цель, язык и бюджет. Знакомство, запись и всё после урока — в одном месте."
-                    : "Выберите тему и дату. Одно место — для одного ученика."}
-                </p>
-                {tab === "tutors" && (
-                  <div className={styles.heroActions}>
-                    <button
-                      className="primary"
-                      onClick={() => {
-                        document.getElementById("fb-search")?.focus();
-                        document
-                          .getElementById("fb-search-panel")
-                          ?.scrollIntoView({
-                            behavior: "instant",
-                            block: "start",
-                          });
-                      }}
-                    >
-                      Найти преподавателя
-                    </button>
-                    <a
-                      href="#how-it-works"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        document
-                          .getElementById("how-it-works")
-                          ?.scrollIntoView({
-                            behavior: "instant",
-                            block: "center",
-                          });
-                      }}
-                    >
-                      Как это работает
-                    </a>
-                  </div>
-                )}
-                <div
-                  className={styles.examChoices}
-                  role="group"
-                  aria-label="Выберите экзамен"
-                >
-                  {["", ...FB_EXAMS].map((exam) => (
-                    <button
-                      key={exam}
-                      aria-pressed={filters.exam === exam}
-                      onClick={() => filter("exam", exam)}
-                    >
-                      {exam === "Школьная программа" ? "Школа" : exam || "Все"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {tab === "tutors" && (
-                <aside
-                  className={styles.feature}
-                  id="how-it-works"
-                  aria-label="Как это работает"
-                >
-                  <div className={styles.featureTop}>
-                    <span>
-                      <Icon name="calendar" size={18} /> Твой следующий шаг
-                    </span>
-                  </div>
-                  <ol className={styles.bookingSteps}>
-                    <li>
-                      <strong>Тот, с кем понятно</strong>
-                      <span>Сначала подход и цена. Потом решение.</span>
-                    </li>
-                    <li>
-                      <strong>Время, которое подходит</strong>
-                      <span>
-                        Забронируйте время или напишите преподавателю.
-                      </span>
-                    </li>
-                    <li>
-                      <strong>Дальше — учиться</strong>
-                      <span>
-                        Расписание, переписка, материалы и домашняя работа.
-                      </span>
-                    </li>
-                  </ol>
-                  <div className={styles.featureBottom}>
-                    <small>
-                      Запись без списания денег. Онлайн-оплата пока не
-                      подключена.
-                    </small>
-                  </div>
-                </aside>
-              )}
-            </header>
+          <div className={styles.catalogSurface + (tab === "tutors" ? " " + styles.catalogStudio : "")}>
+            {tab === "tutors" ? <CatalogSearch
+              filters={filters}
+              onlyAvailable={onlyAvailable}
+              active={activeFilters}
+              loading={loading}
+              change={(next) => { updateCatalogSearch(next); setCursor(0); }}
+              clear={clearFilters}
+              guide={() => setGuideOpen(true)}
+              count={(next) => matchCatalogTutors(shown.tutors, next.filters, availableSlotsByTutor, next.onlyAvailable).tutors.filter((tutor) => view !== "saved" || saved.includes(tutor.id)).length}
+            /> : <>
+              <header className={styles.groupHero}>
+                <p className={styles.eyebrow}>Учиться вместе</p>
+                <h1>Занятия <em>в мини-группе.</em></h1>
+                <p className={styles.intro}>Выберите тему и дату. Одно место — для одного ученика.</p>
+                <div className={styles.examChoices} role="group" aria-label="Выберите экзамен">{["", ...FB_EXAMS].map((exam) => <button key={exam} aria-pressed={filters.exam === exam} onClick={() => filter("exam", exam)}>{exam === "Школьная программа" ? "Школа" : exam || "Все"}</button>)}</div>
+              </header>
             <section
               id="fb-search-panel"
               aria-label="Фильтры поиска"
@@ -1494,11 +1381,7 @@ export default function FindBuddy({
                     id="fb-search"
                     aria-label="Поиск"
                     type="search"
-                    placeholder={
-                      tab === "tutors"
-                        ? "Предмет, тема или имя"
-                        : "Предмет или тема группы"
-                    }
+                    placeholder="Предмет или тема группы"
                     value={filters.query}
                     onChange={(e) => filter("query", e.target.value)}
                   />
@@ -1518,14 +1401,7 @@ export default function FindBuddy({
                 <div className={styles.filterSummary}>
                   {activeFilters.map((item) => <button className={styles.filterChip} key={item.label} aria-label={"Убрать фильтр: " + item.label} onClick={item.clear}>{item.label}<Icon name="close" size={14} /></button>)}
                   <button
-                    onClick={() => {
-                      setFilters((f) => ({
-                        ...initialFilters,
-                        query: f.query,
-                        exam: f.exam,
-                      }));
-                      updateCatalogSearch({ onlyAvailable: false });
-                    }}
+                    onClick={clearFilters}
                   >
                     Сбросить
                   </button>
@@ -1565,6 +1441,10 @@ export default function FindBuddy({
                           : filters.maxPrice
                       }
                       onBlur={(e) => {
+                        const budget = Number(e.target.value);
+                        e.currentTarget.setCustomValidity(
+                          budget > 0 && budget < 500 ? "Укажите 0 для бесплатных занятий или бюджет от 500 ₸." : "",
+                        );
                         if (!e.currentTarget.validity.valid) {
                           e.currentTarget.reportValidity();
                           return;
@@ -1576,6 +1456,7 @@ export default function FindBuddy({
                             : Number(e.target.value),
                         );
                       }}
+                      onInput={(e) => e.currentTarget.setCustomValidity("")}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") e.currentTarget.blur();
                       }}
@@ -1594,7 +1475,8 @@ export default function FindBuddy({
                 </label>
               </div>
             </section>
-            <div className={styles.resultsHeader}>
+            </>}
+            <div className={styles.resultsHeader} id="fb-results" tabIndex={-1}>
               <div>
                 <h2>
                   {tab === "tutors"
@@ -1611,12 +1493,11 @@ export default function FindBuddy({
                   </small>
                 </h2>
                 {tab === "tutors" &&
-                  view !== "saved" &&
+                  !demo &&
                   savedTutors.length >= 2 && (
                     <button
                       className={styles.textAction}
                       onClick={() => {
-                        updateCatalogSearch({ view: "saved" });
                         setCompare(true);
                       }}
                     >
@@ -1652,9 +1533,9 @@ export default function FindBuddy({
                 aria-label="Преподаватели"
                 aria-busy={loading}
               >
+                {loading && <span className="srOnly" role="status">Подбираем преподавателей…</span>}
                 {loading &&
-                  tutors.length === 0 &&
-                  [0, 1].map((id) => (
+                  (view === "focus" ? [0] : [0, 1]).map((id) => (
                     <div
                       className={styles.skeleton}
                       key={id}
@@ -1666,27 +1547,7 @@ export default function FindBuddy({
                       <div />
                     </div>
                   ))}
-                {view === "saved" && !demo && savedTutors.length >= 2 && (
-                  <div className={styles.compareControl}>
-                    <button
-                      className="secondary"
-                      aria-expanded={compare}
-                      onClick={() => setCompare(!compare)}
-                    >
-                      {compare ? "Скрыть сравнение" : "Сравнить избранных"}
-                    </button>
-                    {compare && (
-                      <SavedComparison
-                        tutors={savedTutors}
-                        local={preview}
-                        available={(id) => availableSlotsByTutor.get(id)?.[0]}
-                        profile={openProfile}
-                        write={(id) => openConversation(id, "new")}
-                      />
-                    )}
-                  </div>
-                )}
-                {view !== "focus"
+                {!loading && (view !== "focus"
                   ? tutors.map(tutorRow)
                   : focusTutor && (
                       <div
@@ -1753,7 +1614,7 @@ export default function FindBuddy({
                           </button>
                         )}
                       </div>
-                    )}
+                    ))}
                 {!loading && !loadError && tutors.length === 0 && (
                   <Empty
                     title={
@@ -1791,9 +1652,20 @@ export default function FindBuddy({
                     ) : shown.tutors.length ? (
                       <>
                         <p>
-                          Попробуйте другой бюджет или язык. Если условия важны
-                          — оставьте заявку преподавателям.
+                          {searchSuggestions.length
+                            ? "Можно изменить одно условие — остальные сохраним:"
+                            : "Попробуйте другой бюджет или язык. Если условия важны — оставьте заявку преподавателям."}
                         </p>
+                        {searchSuggestions.length > 0 && <div className={styles.searchSuggestions}>
+                          {searchSuggestions.map((suggestion) => (
+                            <button key={suggestion.label} onClick={() => {
+                              updateCatalogSearch({ filters: suggestion.filters, onlyAvailable: suggestion.onlyAvailable });
+                              setCursor(0);
+                            }}>
+                              <span>{suggestion.label}</span><b>{suggestion.count}</b>
+                            </button>
+                          ))}
+                        </div>}
                         <button className="secondary" onClick={clearFilters}>
                           Сбросить фильтры
                         </button>{" "}
@@ -1827,8 +1699,9 @@ export default function FindBuddy({
               </section>
             )}
             {tab === "groups" && (
-              <section className={styles.groupList} aria-label="Учебные группы">
-                {groups.map((g) => (
+              <section className={styles.groupList} aria-label="Учебные группы" aria-busy={loading}>
+                {loading && <LoadingState label="Подбираем занятия в группе…" />}
+                {!loading && groups.map((g) => (
                   <article key={g.id} className={styles.group}>
                     <time className={styles.dateTile} dateTime={g.starts_at}>
                       <strong>
@@ -2735,11 +2608,42 @@ export default function FindBuddy({
           <p className={styles.eyebrow}>Без лишних вопросов</p>
           <h2 id="fb-faq-title">Сначала понятно. Потом — первый урок.</h2>
           <details><summary>С чего начать, если не знаю, кого выбрать?</summary><p>Выберите предмет и бюджет. В анкете преподавателя посмотрите подход и опыт. Можно написать ему до записи и коротко рассказать о своей цели.</p></details>
-          <details><summary>За что нужно платить?</summary><p>В пилоте findbuddy бесплатен. Стоимость занятия указана в анкете. Онлайн-оплата не подключена: способ оплаты обсудите с преподавателем.</p></details>
+          <details><summary>За что нужно платить?</summary><p>В пилоте Jup edu бесплатен. Стоимость занятия указана в анкете. Онлайн-оплата не подключена: способ оплаты обсудите с преподавателем.</p></details>
           <details><summary>Где будут занятия и домашняя работа?</summary><p>После записи откройте «Мои занятия»: там расписание, чат, материалы и домашняя работа. Формат и место урока согласуйте с преподавателем.</p></details>
         </section>
       )}
       <SiteFooter />
+      {showShortlist && <ShortlistBar tutors={savedTutors} compare={() => setCompare(true)} open={() => {
+        updateCatalogSearch({ view: "saved" });
+        const results = document.getElementById("fb-results");
+        results?.focus({ preventScroll: true });
+        results?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+      }} />}
+      {compare && !demo && <SavedComparison
+        tutors={savedTutors}
+        local={preview}
+        available={(id) => availableSlotsByTutor.get(id) ?? []}
+        now={now}
+        close={() => setCompare(false)}
+        profile={(id) => { setCompare(false); openProfile(id); }}
+        write={(id) => { setCompare(false); openConversation(id, "new"); }}
+        book={(lesson) => { setCompare(false); openModal({ kind: "join", group: lesson }); }}
+        remove={toggleSaved}
+      />}
+      {guideOpen && <CatalogGuide
+        initial={filters}
+        close={() => setGuideOpen(false)}
+        apply={(next) => {
+          updateCatalogSearch({ filters: next, onlyAvailable: false, view: "list" });
+          setCursor(0);
+          setGuideOpen(false);
+          requestAnimationFrame(() => {
+            const results = document.getElementById("fb-results");
+            results?.focus({ preventScroll: true });
+            results?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+          });
+        }}
+      />}
       <dialog
         ref={dialog}
         className={styles.dialog}
@@ -3000,7 +2904,7 @@ export default function FindBuddy({
                       />
                     </Field>
                     <p className={styles.meta}>
-                      В пилоте комиссия FindBuddy — 0%. Ученик увидит вашу цену
+                      В пилоте комиссия Jup edu — 0%. Ученик увидит вашу цену
                       и сможет принять предложение.
                     </p>
                   </>

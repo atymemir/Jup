@@ -6,151 +6,58 @@ import { Icon } from "../ui/Icon";
 import st from "./tutor-card.module.css";
 
 const samplePhotos: Record<string, string> = {
-  "demo-geo": "geography",
-  "demo-sat": "sat",
-  "demo-ielts": "ielts",
+  "demo-geo": "geography", "demo-sat": "sat", "demo-ielts": "ielts",
   "22222222-2222-4222-8222-222222222222": "geography",
   "33333333-3333-4333-8333-333333333333": "sat",
   "44444444-4444-4444-8444-444444444444": "ielts",
 };
 export function tutorPortrait(tutor: Tutor, local: boolean) {
-  if (tutor.photo_version)
-    return "/findbuddy/api/photo/" + tutor.id + "/" + tutor.photo_version;
+  if (tutor.photo_version) return "/findbuddy/api/photo/" + tutor.id + "/" + tutor.photo_version;
   const sample = local && samplePhotos[tutor.id];
   return sample ? "/findbuddy/demo-tutors/" + sample + ".webp" : undefined;
 }
 
-export function TutorCard({
-  tutor,
-  next,
-  local,
-  saved,
-  save,
-  open,
-  book,
-  contact,
-}: {
-  tutor: Tutor;
-  next?: Group;
-  local: boolean;
-  saved: boolean;
-  save?: () => void;
-  open: () => void;
-  book?: () => void;
-  contact?: () => void;
+export function TutorCard({ tutor, next, local, saved, save, open, book, contact, direction, matches = [] }: {
+  tutor: Tutor; next?: Group; local: boolean; saved: boolean;
+  save?: () => void; open: () => void; book?: () => void; contact?: () => void;
+  direction?: string; matches?: string[];
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const source = tutorPortrait(tutor, local);
-  return (
-    <article className={st.card} aria-label={tutor.display_name}>
+  return <article className={st.card} aria-label={tutor.display_name}>
+    <div className={st.details}>
       <div className={st.identity}>
-        <button
-          type="button"
-          className={st.portrait}
-          onClick={open}
-          aria-label={"Анкета преподавателя " + tutor.display_name}
-        >
-          {source && !failed ? (
+        <button type="button" className={st.portrait} onClick={open} aria-label={"Анкета преподавателя " + tutor.display_name}>
+          {source && failed !== source ? (
             // Uploaded portraits are normalized on the server.
             // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={source}
-              alt=""
-              width={112}
-              height={112}
-              loading="lazy"
-              onError={() => setFailed(true)}
-            />
-          ) : (
-            <span className={st.initial}>{tutor.display_name.slice(0, 1)}</span>
-          )}
+            <img src={source} alt="" width={112} height={112} loading="lazy" onError={() => setFailed(source)} />
+          ) : <span className={st.initial}>{tutor.display_name.slice(0, 1)}</span>}
         </button>
         <div className={st.person}>
-          <p className={st.subject}>
-            {tutor.exam} · {tutor.subject}
-          </p>
-          <h3>
-            <button type="button" onClick={open}>
-              {tutor.display_name}
-            </button>
-          </h3>
-          <p className={st.muted}>
-            {local
-              ? "Демоанкета"
-              : tutor.verification === "verified"
-                ? "Личность подтверждена"
-                : "Анкета на проверке"}
-          </p>
+          <p className={st.subject}>{tutor.subject} <span>· {tutor.exam}</span></p>
+          <h3><button type="button" onClick={open}>{tutor.display_name}</button></h3>
+          <p className={st.verification}><Icon name={local || tutor.verification !== "verified" ? "teacher" : "check"} size={14} />{local ? "Демоанкета" : tutor.verification === "verified" ? "Личность подтверждена" : "Анкета на проверке"}</p>
+          <p className={st.rating}>{!!tutor.review_count && tutor.rating != null ? <><Icon name="star" size={14} /><strong>{tutor.rating.toLocaleString("ru-KZ")}</strong><span>· оценок {tutor.review_count}</span></> : "Пока без отзывов"}</p>
         </div>
-        {save && (
-          <button
-            type="button"
-            className={st.save}
-            aria-label={saved ? "Убрать из избранного" : "Сохранить анкету"}
-            aria-pressed={saved}
-            onClick={save}
-          >
-            <Icon name="bookmark" size={19} />
-          </button>
-        )}
+        {save && <button type="button" className={st.save} aria-label={saved ? "Убрать из избранного" : "Сохранить анкету"} aria-pressed={saved} onClick={save}><Icon name="bookmark" size={18} /></button>}
       </div>
-      <p className={st.headline}>{tutor.headline}</p>
+      <p className={st.headline}>{direction || tutor.headline}</p>
       <p className={st.bio}>{tutor.bio}</p>
       <dl className={st.facts}>
-        <div>
-          <dt>Язык</dt>
-          <dd>{tutor.language}</dd>
-        </div>
-        <div>
-          <dt>Формат</dt>
-          <dd>{tutor.city}</dd>
-        </div>
-        <div>
-          <dt>Опыт</dt>
-          <dd>{tutor.experience} г.</dd>
-        </div>
+        <div><dt><Icon name="requests" size={15} /><span className="srOnly">Язык</span></dt><dd>{tutor.language}</dd></div>
+        <div><dt><Icon name="pin" size={15} /><span className="srOnly">Формат</span></dt><dd>{tutor.city}</dd></div>
+        <div><dt><Icon name="teacher" size={15} /><span className="srOnly">Опыт</span></dt><dd>{tutor.experience} г. опыта</dd></div>
       </dl>
-      <p className={st.rating}>
-        {!!tutor.review_count && tutor.rating != null ? (
-          <>
-            <Icon name="star" size={15} />{" "}
-            {tutor.rating.toLocaleString("ru-KZ")} · оценок {tutor.review_count}
-          </>
-        ) : (
-          "Пока без отзывов"
-        )}
-      </p>
-      <div className={st.booking}>
-        <div className={st.rate}>
-          <strong>
-            {(next?.price ?? tutor.price) === 0
-              ? "Бесплатно"
-              : money(next?.price ?? tutor.price)}
-          </strong>
-          <span>за урок · 60 минут</span>
-        </div>
-        <p className={st.availability}>
-          <Icon name="calendar" size={16} />
-          {next
-            ? lessonDate(next.starts_at) + " · UTC+5"
-            : "Время по договорённости"}
-        </p>
-        <button type="button" className="primary" onClick={book ?? open}>
-          {book ? "Записаться на урок" : "Открыть анкету"}
-        </button>
-        <div className={st.links}>
-          {book && (
-            <button type="button" onClick={open}>
-              Об уроках и преподавателе
-            </button>
-          )}
-          {contact && (
-            <button type="button" onClick={contact}>
-              Задать вопрос
-            </button>
-          )}
-        </div>
-      </div>
-    </article>
-  );
+      {matches.length > 0 && <div className={st.matches} aria-label="Совпадает с вашим запросом"><Icon name="check" size={15} /><span>{matches.join(" · ")}</span></div>}
+    </div>
+    <div className={st.booking}>
+      <p className={st.bookingLabel}>{next ? "Индивидуальный урок" : "Занятие с преподавателем"}</p>
+      <div className={st.rate}><strong>{(next?.price ?? tutor.price) === 0 ? "Бесплатно" : money(next?.price ?? tutor.price)}</strong><span>за 60 минут</span></div>
+      <div className={st.availability} data-open={!!next}><Icon name="calendar" size={17} /><p><strong>{next ? "Ближайшее время" : "Подберём время вместе"}</strong><span>{next ? lessonDate(next.starts_at) + " · UTC+5" : "Напишите и обсудите удобный день"}</span></p></div>
+      <button type="button" className="primary" onClick={book ?? open}>{book ? "Записаться на урок" : "Открыть анкету"}<span aria-hidden="true">→</span></button>
+      {contact && <button type="button" className={st.contact} onClick={contact}><Icon name="requests" size={16} /> Задать вопрос</button>}
+      {book && <button type="button" className={st.profileLink} onClick={open}>Об уроках и преподавателе</button>}
+    </div>
+  </article>;
 }

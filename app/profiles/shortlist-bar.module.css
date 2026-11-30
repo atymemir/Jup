@@ -1,0 +1,16 @@
+.bar { position: fixed; z-index: 6; bottom: 24px; left: 50%; transform: translateX(-50%); width: min(680px, calc(100% - 48px)); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border: 1px solid rgb(var(--accent-border)); border-radius: 18px; background: white; box-shadow: 0 8px 36px rgb(var(--accent) / .13); }
+.saved { display: flex; gap: 12px; align-items: center; text-align: left; padding: 0; min-width: 0; }
+.icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: rgb(var(--surface-subtle)); color: rgb(var(--accent)); flex-shrink: 0; }
+.saved > span:last-child { display: grid; gap: 3px; }
+.saved strong { font-size: .875rem; font-weight: 600; }
+.saved small { color: rgb(var(--muted)); font-size: .75rem; }
+.bar > :global(.primary) { flex-shrink: 0; min-height: 44px; font-size: .875rem; padding-inline: 20px; }
+.minimum { font-weight: 400; }
+@media (max-width: 800px) {
+  .bar { bottom: calc(110px + env(safe-area-inset-bottom)); width: calc(100% - 24px); padding: 12px 14px; gap: 10px; border-radius: 14px; }
+  .icon { width: 34px; height: 34px; border-radius: 9px; }
+  .saved { gap: 8px; }
+  .saved small, .minimum { display: none; }
+  .saved strong { font-size: .8125rem; }
+  .bar > :global(.primary) { padding-inline: 16px; font-size: .8125rem; }
+}

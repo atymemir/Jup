@@ -23,6 +23,7 @@ import st from "./profile.module.css";
 import { Qualifications } from "../platform/Qualifications";
 import { ReportProfile } from "../platform/ReportProfile";
 import { SetupProgress } from "../ui/SetupControls";
+import { ProfileSchedule } from "./ProfileSchedule";
 
 function photoUrl(tutor?: Tutor) {
   return tutor?.photo_version
@@ -416,6 +417,8 @@ export function ProfilePage({
   request,
   contact,
   reviews,
+  saved,
+  save,
 }: {
   tutor: Tutor;
   slots: Group[];
@@ -431,23 +434,23 @@ export function ProfilePage({
   request: (offering?: import("../lib/platform").Offering) => void;
   contact?: () => void;
   reviews?: ReactNode;
+  saved?: boolean;
+  save?: () => boolean;
 }) {
-  const orderedSlots = [...slots].sort(
-    (a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at),
-  );
-  const [all, setAll] = useState(false);
   const [shared, setShared] = useState("");
-  const firstPrice =
-    orderedSlots[0]?.price ??
-    (tutor.offerings?.length
-      ? Math.min(...tutor.offerings.map((o) => o.price))
-      : tutor.price);
+  const offerings = tutor.offerings?.filter((offering) => offering.active) ?? [];
+  const prices = [...slots.map((slot) => slot.price), ...offerings.map((offering) => offering.price)];
+  const firstPrice = prices.length ? Math.min(...prices) : tutor.price;
   return (
     <section className={st.profile} aria-label="Анкета преподавателя">
       <div className={st.profileNav}>
         <button className={st.link} onClick={back}>
           {own ? "Кабинет преподавателя" : "Вернуться к поиску"}
         </button>
+        <div className={st.profileActions}>
+        {save && <button className={st.saveProfile} aria-pressed={saved} onClick={() => {
+          if (save()) setShared(saved ? "Анкета удалена из избранного." : "Сохранено. Сравнение доступно в избранном.");
+        }}><Icon name="bookmark" size={18} />{saved ? "В избранном" : "Сохранить анкету"}</button>}
         {tutor.verification === "verified" && !example && (
           <button
             className={st.link}
@@ -465,15 +468,13 @@ export function ProfilePage({
             Поделиться анкетой
           </button>
         )}
+        </div>
       </div>
-      {shared && (
-        <p className={st.muted} role="status">
+        <p className={st.profileFeedback} role="status">
           {shared}
         </p>
-      )}
-      <div className={st.layout}>
-        <div className={st.bioColumn}>
-          <header className={st.identity}>
+      <header className={st.profileHero}>
+          <div className={st.identity}>
             <TutorPhoto tutor={tutor} source={photo} />
             <div>
               <p className={st.muted}>
@@ -482,7 +483,7 @@ export function ProfilePage({
               <h1>{tutor.display_name}</h1>
               <p>{tutor.headline}</p>
             </div>
-          </header>
+          </div>
           <dl className={st.facts}>
             <div>
               <dt>Формат</dt>
@@ -498,6 +499,7 @@ export function ProfilePage({
             </div>
           </dl>
           <p className={st.status}>
+            <Icon name={example || local || tutor.verification !== "verified" ? "teacher" : "check"} size={16} />
             {example
               ? "Демоанкета"
               : local
@@ -506,7 +508,23 @@ export function ProfilePage({
                   ? "Личность подтверждена"
                   : "Анкета ожидает проверки"}
           </p>
-          <div className={st.info}>
+          <div className={st.profileRating}>
+            <Icon name="star" size={16} />
+            {!!tutor.review_count && tutor.rating != null
+              ? <><strong>{tutor.rating.toLocaleString("ru-KZ")}</strong><span>· оценок {tutor.review_count}</span></>
+              : <span>Пока без отзывов</span>}
+          </div>
+      </header>
+      <nav className={st.sectionNav} aria-label="Разделы анкеты">
+        {[["profile-about", "О преподавателе"], ...(offerings.length ? [["profile-offerings", "Направления"]] : []), ["profile-booking", "Выбрать время"], ...(reviews ? [["profile-reviews", "Отзывы"]] : [])].map(([id, label]) => <button key={id} onClick={() => {
+          const target = document.getElementById(id);
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+        }}>{label}</button>)}
+      </nav>
+      <div className={st.layout}>
+        <div className={st.bioColumn}>
+          <div className={st.info} id="profile-about" tabIndex={-1}>
             <h2>О преподавателе</h2>
             <p>{tutor.bio}</p>
             {!!tutor.education_entries?.length && (
@@ -575,16 +593,13 @@ export function ProfilePage({
               </>
             )}
           </div>
-          {!!tutor.offerings?.length && (
-            <div className={st.info}>
+          {offerings.length > 0 && (
+            <div className={st.info} id="profile-offerings" tabIndex={-1}>
               <h2>Направления занятий</h2>
-              {tutor.offerings.map((o) => (
+              {offerings.map((o) => (
                 <article
                   key={o.id}
-                  style={{
-                    padding: "16px 0",
-                    borderBottom: "1px solid rgb(var(--border))",
-                  }}
+                  className={st.offeringCard}
                 >
                   <h3>{o.title}</h3>
                   <p>
@@ -592,7 +607,7 @@ export function ProfilePage({
                     {o.format === "online" ? "Онлайн" : o.city}
                   </p>
                   <p>{o.description}</p>
-                  <strong>
+                  <strong className={st.offeringPrice}>
                     {o.price === 0 ? "Бесплатно" : money(o.price)}
                   </strong>
                   {!own && !example && (
@@ -604,8 +619,8 @@ export function ProfilePage({
               ))}
             </div>
           )}
-          {reviews}
-          <ReportProfile kind="teacher" id={tutor.id} />
+          {reviews && <div id="profile-reviews" className={st.reviewSection} tabIndex={-1}>{reviews}</div>}
+          <div className={st.report}><ReportProfile kind="teacher" id={tutor.id} /></div>
           {groups.length > 0 && (
             <div className={st.info}>
               <h2>Мини-группы</h2>
@@ -629,11 +644,12 @@ export function ProfilePage({
             </div>
           )}
         </div>
-        <aside className={st.reserve}>
-          <h2>Ваш первый урок</h2>
+        <aside className={st.reserve} id="profile-booking" tabIndex={-1} aria-label="Запись на занятие">
+          <div className={st.reserveLabel}><Icon name="calendar" size={17} /><span>{editable ? "Ваша анкета" : "Начнём с одного урока"}</span></div>
+          <h2>{editable ? "Расписание занятий" : "Ваш следующий шаг"}</h2>
           <p className={st.rate}>
             <strong>
-              {firstPrice === 0 ? "Бесплатно" : money(firstPrice)}
+              {firstPrice === 0 ? "Есть бесплатные уроки" : "от " + money(firstPrice)}
             </strong>
             <span> за 60 минут</span>
           </p>
@@ -649,39 +665,13 @@ export function ProfilePage({
             </button>
           ) : (
             <>
-              {slots.length > 0 ? (
-                <>
-                  <h3>Ближайшие даты</h3>
-                  <small>Время Казахстана · UTC+5</small>
-                  {orderedSlots.slice(0, all ? undefined : 4).map((slot) => (
-                    <button
-                      className={st.slot}
-                      key={slot.id}
-                      disabled={example}
-                      onClick={() => book(slot)}
-                    >
-                      <span>{lessonDate(slot.starts_at)}</span>
-                      <strong>{money(slot.price)}</strong>
-                    </button>
-                  ))}
-                  {slots.length > 4 && !all && (
-                    <button className={st.link} onClick={() => setAll(true)}>
-                      Показать все даты
-                    </button>
-                  )}
-                </>
-              ) : (
-                <p>
-                  Свободных дат в расписании пока нет. Предложите удобное время
-                  и бюджет.
-                </p>
-              )}
+              <ProfileSchedule slots={slots} example={example} book={book} />
               {contact && (
                 <button
-                  className={slots.length ? "secondary" : "primary"}
+                  className={(slots.length ? "secondary" : "primary") + " " + st.contactButton}
                   onClick={contact}
                 >
-                  Написать преподавателю
+                  <Icon name="requests" size={17} /> Написать преподавателю
                 </button>
               )}
               <button
