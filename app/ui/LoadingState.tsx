@@ -1,12 +1,26 @@
-import { Brand } from "./Brand";
+"use client";
+import { useLocale as useJupLocale } from "../i18n/LocaleProvider";
 
-export function LoadingState({ label = "Готовим всё для учёбы…", compact = false }: { label?: string; compact?: boolean }) {
+export function LoadingState({
+  label = "Загружаем…",
+  compact = false,
+}: {
+  label?: string;
+  compact?: boolean;
+}) {
+  const { t: tr } = useJupLocale();
+
+  const indicator = (
+    <span className="loadingInline" role="status">
+      <span className="loadingOrbit" aria-hidden="true" />
+      <span>{tr(label)}</span>
+    </span>
+  );
   return compact ? (
-    <span className="loadingInline" role="status"><span className="loadingOrbit" aria-hidden="true" />{label}</span>
+    indicator
   ) : (
-    <section className="loadingState" aria-busy="true" aria-label={label}>
-      <div className="loadingIdentity"><Brand /><p role="status">{label}</p><span className="loadingTrack" aria-hidden="true" /></div>
-      <div className="loadingCards" aria-hidden="true">{[0, 1, 2].map((id) => <div className="loadingCard" key={id}><span /><span /><span /><span /></div>)}</div>
-    </section>
+    <div className="loadingState" aria-busy="true">
+      {indicator}
+    </div>
   );
 }

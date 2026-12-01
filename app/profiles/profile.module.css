@@ -5,7 +5,7 @@
   height: 56px;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: 12px;
   background: rgb(var(--surface-subtle));
   color: rgb(var(--accent));
   font-size: 1.55rem;
@@ -14,7 +14,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .form {
   display: grid;
@@ -238,6 +238,45 @@
   display: grid;
   gap: 15px;
 }
+.quickSubjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quickSubjects button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgb(var(--border));
+  background: rgb(var(--surface-subtle));
+  font-size: 0.85rem;
+}
+.quickSubjects button[aria-pressed="true"] {
+  color: rgb(var(--accent));
+  background: #e8edff;
+  border-color: rgb(var(--accent-border));
+}
+.extraDetails {
+  border: 1px solid rgb(var(--border));
+  border-radius: 14px;
+  background: rgb(var(--surface-subtle));
+  padding: 16px;
+}
+.extraDetails > summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+}
+.extraDetails > summary small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: rgb(var(--muted));
+  margin-top: 3px;
+}
+.extraDetails[open] > summary {
+  margin-bottom: 16px;
+}
 .comparison {
   grid-column: 1/-1;
   display: grid;
@@ -426,14 +465,143 @@
   }
 }
 
-.upload { padding: 22px; background: rgb(var(--surface-subtle)); border: 1px dashed rgb(var(--accent-border)); border-radius: 16px; align-items: flex-start; }
-.upload .avatar { width: 88px; height: 88px; border-radius: 18px; }
-.upload .photoHint { font-size: .875rem; color: rgb(var(--muted)); margin: 5px 0 12px; line-height: 1.5; }
-.upload .photoButton { width: fit-content; min-height: 40px; padding: 8px 14px; font-size: .875rem; cursor: pointer; }
-.upload small { display: block; margin-top: 8px; font-size: .8125rem; }
-.form input[type="file"] { position: absolute; width: 1px !important; min-height: 0 !important; height: 1px; padding: 0 !important; border: 0 !important; }
-.form .stage { padding-block: 12px; }
-.form .stage + .stage { border-top: 1px solid rgb(var(--border)); padding-top: 24px; }
-.form > :global(.primary) { min-height: 52px; border-radius: 12px; min-width: 220px; }
-.form input:not([type="checkbox"]):not([type="hidden"]):not([type="file"]), .form select, .form textarea { min-height: 50px; border-radius: 12px; }
-@media(max-width: 480px) { .upload { padding: 18px; gap: 12px; } .upload .avatar { width: 60px; height: 60px; border-radius: 14px; } .form > :global(.primary) { width: 100%; } }
+.upload {
+  padding: 22px;
+  background: rgb(var(--surface-subtle));
+  border: 1px dashed rgb(var(--accent-border));
+  border-radius: 16px;
+  align-items: flex-start;
+}
+.upload .avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 18px;
+}
+.upload .photoHint {
+  font-size: 0.875rem;
+  color: rgb(var(--muted));
+  margin: 5px 0 12px;
+  line-height: 1.5;
+}
+.upload .photoButton {
+  width: fit-content;
+  min-height: 48px;
+  padding: 8px 14px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.upload small {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+}
+.form input[type="file"] {
+  position: absolute;
+  width: 1px !important;
+  min-height: 0 !important;
+  height: 1px;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.form .stage {
+  padding-block: 12px;
+}
+.form .stage + .stage {
+  border-top: 1px solid rgb(var(--border));
+  padding-top: 24px;
+}
+.form > :global(.primary) {
+  min-height: 48px;
+  border-radius: 12px;
+  min-width: 220px;
+}
+.form input:not([type="checkbox"]):not([type="hidden"]):not([type="file"]),
+.form select,
+.form textarea {
+  min-height: 50px;
+  border-radius: 12px;
+}
+@media (max-width: 480px) {
+  .upload {
+    padding: 18px;
+    gap: 12px;
+  }
+  .upload .avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 14px;
+  }
+  .form > :global(.primary) {
+    width: 100%;
+  }
+}
+
+.portraitPreview {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 12px;
+}
+.portraitExpand {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 8px;
+  background: rgb(var(--accent));
+  color: white;
+}
+.photoViewer {
+  width: fit-content;
+  max-width: min(960px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid rgb(var(--border));
+  border-radius: 18px;
+  background: #edf1f7;
+  color: rgb(var(--ink));
+}
+.photoViewer::backdrop {
+  background: #101b32b3;
+}
+.photoViewer > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 14px 12px 20px;
+  background: white;
+}
+.photoViewer > header strong {
+  overflow-wrap: anywhere;
+}
+.photoViewer > header button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.photoViewer > header button:hover {
+  background: rgb(var(--surface-subtle));
+}
+.photoViewer > img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 104px);
+  object-fit: contain;
+  margin: auto;
+}
+.photoError {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+}
+.profileHero .avatar img { object-fit: contain; }

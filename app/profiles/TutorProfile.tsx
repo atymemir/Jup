@@ -1,6 +1,10 @@
 "use client";
+import { useLocale as useJupLocale } from "../i18n/LocaleProvider";
+import { DraftFields } from "../authoring/DraftFields";
+import { FormattedText } from "../ui/FormattedText";
 import {
   cloneElement,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -22,9 +26,9 @@ import { Icon } from "../ui/Icon";
 import st from "./profile.module.css";
 import { Qualifications } from "../platform/Qualifications";
 import { ReportProfile } from "../platform/ReportProfile";
-import { SetupProgress } from "../ui/SetupControls";
 import { ProfileSchedule } from "./ProfileSchedule";
-
+import { SetupProgress } from "../ui/SetupControls";
+import { normalizePhoto } from "../lib/normalizePortrait";
 function photoUrl(tutor?: Tutor) {
   return tutor?.photo_version
     ? "/findbuddy/api/photo/" + tutor.id + "/" + tutor.photo_version
@@ -42,7 +46,7 @@ export function TutorPhoto({
   return (
     <span className={st.avatar} aria-hidden="true">
       {url && url !== failed ? (
-        // The app normalizes uploads to small JPEGs and already serves cached thumbnail bytes.
+        // Uploads retain their aspect ratio; the frame fits the full portrait.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" onError={() => setFailed(url)} />
       ) : (
@@ -51,57 +55,112 @@ export function TutorPhoto({
     </span>
   );
 }
-async function normalizePhoto(file: File) {
-  if (
-    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-    file.size > 12 * 1024 * 1024
-  )
-    throw Error("Выберите JPG, PNG или WebP размером до 12 МБ.");
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    if (!img.naturalWidth || !img.naturalHeight) throw Error();
-    const size = Math.min(img.naturalWidth, img.naturalHeight);
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 384;
-    const context = canvas.getContext("2d");
-    if (!context) throw Error();
-    context.fillStyle = "#fff";
-    context.fillRect(0, 0, 384, 384);
-    context.drawImage(
-      img,
-      (img.naturalWidth - size) / 2,
-      (img.naturalHeight - size) / 2,
-      size,
-      size,
-      0,
-      0,
-      384,
-      384,
-    );
-    const output = canvas.toDataURL("image/jpeg", 0.82);
-    if (!output.startsWith("data:image/jpeg;base64,") || output.length > 213350)
-      throw Error();
-    return output;
-  } catch {
-    throw Error("Фото не удалось открыть. Попробуйте другой файл.");
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+export function TutorPortrait({
+  tutor,
+  source,
+  name,
+}: {
+  tutor?: Tutor;
+  source?: string;
+  name?: string;
+}) {
+  const { t } = useJupLocale();
+  const url = source ?? photoUrl(tutor);
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  useEffect(() => {
+    if (open && !dialog.current?.open) dialog.current?.showModal();
+    if (!open) dialog.current?.close();
+  }, [open]);
+  if (!url) return <TutorPhoto tutor={tutor} source={source} />;
+  return (
+    <>
+      <button
+        type="button"
+        className={st.portraitPreview}
+        aria-label={t("Открыть фото преподавателя")}
+        onClick={() => {
+          setFailed(false);
+          setOpen(true);
+        }}
+      >
+        <TutorPhoto tutor={tutor} source={source} />
+        <span className={st.portraitExpand} aria-hidden="true">
+          <Icon name="search" size={14} />
+        </span>
+      </button>
+      <dialog
+        ref={dialog}
+        className={st.photoViewer}
+        aria-labelledby={title}
+        onCancel={() => setOpen(false)}
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          if (
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom
+          )
+            setOpen(false);
+        }}
+      >
+        <header>
+          <strong id={title}>
+            {name ?? tutor?.display_name ?? t("Фото преподавателя")}
+          </strong>
+          <button
+            type="button"
+            aria-label={t("Закрыть")}
+            onClick={() => setOpen(false)}
+          >
+            <Icon name="close" size={20} />
+          </button>
+        </header>
+        {open && failed ? (
+          <div className={st.photoError} role="alert">
+            <p>{t("Фото временно недоступно.")}</p>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setFailed(false)}
+            >
+              {t("Повторить")}
+            </button>
+          </div>
+        ) : (
+          open && (
+            // Same verified or authorized photo as the preview; no extra public endpoint.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={url}
+              alt={name ?? tutor?.display_name ?? t("Фото преподавателя")}
+              decoding="async"
+              onError={() => setFailed(true)}
+            />
+          )
+        )}
+      </dialog>
+    </>
+  );
 }
 function Field({
   label,
   children,
 }: {
   label: string;
-  children: ReactElement<{ id?: string }>;
+  children: ReactElement<{
+    id?: string;
+  }>;
 }) {
+  const { t: tr } = useJupLocale();
   const id = useId();
   return (
     <div className={st.field}>
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{tr(label)}</label>
       {cloneElement(children, { id })}
     </div>
   );
@@ -112,7 +171,6 @@ const options = {
   language: FB_LANGUAGES,
   city: FB_CITIES,
 };
-
 export function TutorForm({
   tutor,
   name,
@@ -126,7 +184,10 @@ export function TutorForm({
   busy: boolean;
   save: (data: Record<string, unknown>) => void;
 }) {
+  const { t: tr, locale } = useJupLocale();
   const [stage, setStage] = useState(1);
+  const [subject, setSubject] = useState(tutor?.subject ?? "");
+  const [exam, setExam] = useState(tutor?.exam ?? "Школьная программа");
   const photoInput = useId();
   const basics = useRef<HTMLDivElement>(null);
   const detailsHeading = useRef<HTMLHeadingElement>(null);
@@ -172,6 +233,20 @@ export function TutorForm({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || processing) return;
+    if (!tutor && stage === 1) {
+      next();
+      return;
+    }
+    const form = e.currentTarget;
+    const invalid = form.querySelector<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >(":invalid");
+    if (invalid) {
+      if (basics.current?.contains(invalid)) setStage(1);
+      invalid.closest("details")?.setAttribute("open", "");
+      requestAnimationFrame(() => invalid.reportValidity());
+      return;
+    }
     if (!tutor && !photo) {
       setError("Добавьте фото, которое будет видно в анкете.");
       return;
@@ -190,35 +265,61 @@ export function TutorForm({
     });
   }
   return (
-    <form className={st.form} onSubmit={submit}>
-      {!tutor && <SetupProgress labels={["Основное", "Ваш подход"]} step={stage - 1} onBack={busy ? undefined : () => setStage(1)} />}
+    <form
+      className={st.form}
+      onSubmit={submit}
+      noValidate
+      aria-busy={busy || processing}
+    >
+      {!tutor && (
+        <SetupProgress
+          labels={[tr("Основное"), tr("Ваш подход")]}
+          step={stage - 1}
+          onBack={busy ? undefined : () => setStage(1)}
+        />
+      )}
       {error && (
         <p role="alert" className={st.error}>
-          {error}
+          {tr(error)}
         </p>
       )}
       <div ref={basics} hidden={!tutor && stage === 2} className={st.stage}>
         <div className={st.upload}>
           <TutorPhoto tutor={tutor} source={source} />
           <div>
-            <strong>Ваше фото</strong>
-            <p className={st.photoHint}>Помогите ученику узнать вас до первого урока.</p>
-            <label className={st.photoButton + " secondary"} htmlFor={photoInput}>{processing ? "Подготавливаем…" : source || tutor?.photo_version ? "Заменить фото" : "Выбрать фото"}</label>
-              <input
-                id={photoInput}
-                className="srOnly"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => {
-                  void choose(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-                disabled={busy || processing}
-              />
+            <strong>{tr("Ваше фото")}</strong>
+            <p className={st.photoHint}>
+              {tr("Фото целиком, без обрезки и растягивания.")}
+            </p>
+            <label
+              className={st.photoButton + " secondary"}
+              htmlFor={photoInput}
+            >
+              {tr(
+                processing
+                  ? tr("Подготавливаем…")
+                  : source || tutor?.photo_version
+                    ? tr("Заменить фото")
+                    : tr("Выбрать фото"),
+              )}
+            </label>
+            <input
+              id={photoInput}
+              className="srOnly"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                void choose(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+              disabled={busy || processing}
+            />
             <small>
-              {processing
-                ? "Подготавливаем фото…"
-                : "JPG, PNG или WebP · до 12 МБ"}
+              {tr(
+                processing
+                  ? tr("Подготавливаем фото…")
+                  : tr("JPG, PNG или WebP · до 12 МБ"),
+              )}
             </small>
             {tutor && (source || tutor.photo_version) && photo !== "" && (
               <button
@@ -229,12 +330,12 @@ export function TutorForm({
                   setError("");
                 }}
               >
-                Удалить фото
+                {tr("Удалить фото")}
               </button>
             )}
           </div>
         </div>
-        <Field label="Имя в анкете">
+        <Field label={tr("Имя в анкете")}>
           <input
             name="display_name"
             defaultValue={tutor?.display_name ?? name ?? ""}
@@ -244,6 +345,26 @@ export function TutorForm({
             autoComplete="name"
           />
         </Field>
+        {!tutor && (
+          <div
+            className={st.quickSubjects}
+            role="group"
+            aria-label={tr("Быстрый выбор предмета")}
+          >
+            {(["Математика", "Английский", "Физика", "География"] as const).map(
+              (item) => (
+                <button
+                  type="button"
+                  key={item}
+                  aria-pressed={subject === item}
+                  onClick={() => setSubject(item)}
+                >
+                  {tr(item)}
+                </button>
+              ),
+            )}
+          </div>
+        )}
         <div hidden={!!tutor} className={st.formGrid}>
           {(
             [
@@ -252,57 +373,85 @@ export function TutorForm({
               ["language", "Язык занятий"],
             ] as const
           ).map(([key, label]) => (
-            <Field key={key} label={label}>
-              <select name={key} defaultValue={tutor?.[key] ?? ""} required>
+            <Field key={key} label={tr(label)}>
+              <select
+                name={key}
+                value={
+                  key === "subject"
+                    ? subject
+                    : key === "exam"
+                      ? exam
+                      : undefined
+                }
+                defaultValue={
+                  key === "language"
+                    ? (tutor?.language ??
+                      (locale === "kk"
+                        ? "Қазақша"
+                        : locale === "en"
+                          ? "English"
+                          : "Русский"))
+                    : undefined
+                }
+                required
+                onChange={(e) => {
+                  if (key === "subject") setSubject(e.target.value);
+                  if (key === "exam") setExam(e.target.value);
+                }}
+              >
                 <option value="" disabled>
-                  Выберите
+                  {tr("Выберите")}
                 </option>
                 {options[key].map((item) => (
-                  <option key={item}>{item}</option>
+                  <option key={item} value={item}>
+                    {tr(item)}
+                  </option>
                 ))}
               </select>
             </Field>
           ))}
-          <Field label="Формат первого направления">
+          <Field label={tr("Формат первого направления")}>
             <select
               value={delivery}
               onChange={(e) => setDelivery(e.target.value)}
             >
-              <option value="online">Онлайн</option>
-              <option value="in_person">Очно</option>
+              <option value="online">{tr("Онлайн")}</option>
+              <option value="in_person">{tr("Очно")}</option>
             </select>
           </Field>
           {delivery === "online" ? (
             <input type="hidden" name="city" value="Онлайн" />
           ) : (
-            <Field label="Город занятий">
+            <Field label={tr("Город занятий")}>
               <select
                 name="city"
                 required
                 defaultValue={tutor?.city !== "Онлайн" ? tutor?.city : ""}
               >
                 <option value="" disabled>
-                  Выберите город
+                  {tr("Выберите город")}
                 </option>
                 {FB_CITIES.filter((city) => city !== "Онлайн").map((city) => (
-                  <option key={city}>{city}</option>
+                  <option key={city} value={city}>
+                    {tr(city)}
+                  </option>
                 ))}
               </select>
             </Field>
           )}
-          <Field label="Цена за 60 минут, ₸">
+          <Field label={tr("Цена за 60 минут, ₸")}>
             <input
               name="price"
               type="number"
               min={0}
               max={100000}
               required
-              defaultValue={tutor?.price}
+              defaultValue={tutor?.price ?? 4000}
               placeholder="4 000"
             />
           </Field>
         </div>
-        <Field label="Опыт, лет">
+        <Field label={tr("Опыт, лет")}>
           <input
             name="experience"
             type="number"
@@ -316,73 +465,57 @@ export function TutorForm({
       <div hidden={!tutor && stage === 1} className={st.stage}>
         {!tutor && (
           <h3 tabIndex={-1} ref={detailsHeading}>
-            Расскажите о ваших уроках
+            {tr("Расскажите о ваших уроках")}
           </h3>
         )}
-        <Field label="Что вы помогаете освоить">
-          <input
-            name="headline"
-            required
-            minLength={5}
-            maxLength={120}
-            defaultValue={tutor?.headline}
-            placeholder="Готовлю к ЕНТ по географии"
-          />
-        </Field>
-        <Field label="О себе">
-          <textarea
-            name="bio"
-            required
-            minLength={20}
-            maxLength={1500}
-            rows={4}
-            defaultValue={tutor?.bio}
-            placeholder="С кем работаете и как помогаете освоить сложные темы"
-          />
-        </Field>
-        <Field label="Образование или квалификация">
-          <input
-            name="education"
-            maxLength={180}
-            defaultValue={tutor?.education}
-            placeholder="Например, КазНУ, география"
-          />
-        </Field>
-        <Field label="Как проходит первый урок">
-          <textarea
-            name="lesson_plan"
-            maxLength={600}
-            rows={3}
-            defaultValue={tutor?.lesson_plan}
-            placeholder="Проверяем уровень, разбираем одну тему и составляем план"
-          />
-        </Field>
-        <Qualifications tutor={tutor} />
+        <DraftFields
+          kind="profile"
+          subject={subject}
+          exam={exam}
+          initialTitle={tutor?.headline}
+          initialBody={tutor?.bio}
+          initialPlan={tutor?.lesson_plan}
+          disabled={busy}
+          initiallyOpen={!tutor}
+        />
+        <details className={st.extraDetails}>
+          <summary>
+            {tr("Образование и подтверждения")}
+            <small>{tr("Можно дополнить позже")}</small>
+          </summary>
+          <Field label={tr("Образование или квалификация")}>
+            <input
+              name="education"
+              maxLength={180}
+              defaultValue={tutor?.education}
+              placeholder={tr("Например, КазНУ, география")}
+            />
+          </Field>
+          <Qualifications tutor={tutor} />
+        </details>
         {!tutor && (
           <label className={st.consent}>
             <input type="checkbox" name="adult_consent" required />
-            Мне есть 18 лет. Я согласен на проверку личности перед публикацией
-            анкеты.
+            {tr(
+              "Мне есть 18 лет. Я согласен на проверку личности перед публикацией анкеты.",
+            )}
           </label>
         )}
       </div>
       {!tutor && stage === 1 ? (
-        <button
-          type="button"
-          className="primary"
-          disabled={processing}
-          onClick={next}
-        >
-          Продолжить
+        <button type="submit" className="primary" disabled={busy || processing}>
+          {tr("Продолжить")}
         </button>
       ) : (
         <>
           <button className="primary" disabled={busy || processing}>
-            {busy
-              ? "Сохраняем…"
-              : tutor
-                ? "Сохранить анкету"
-                : "Отправить анкету"}
+            {tr(
+              busy
+                ? tr("Сохраняем…")
+                : tutor
+                  ? tr("Сохранить анкету")
+                  : tr("Отправить анкету"),
+            )}
           </button>
           {!tutor && (
             <button
@@ -394,7 +527,7 @@ export function TutorForm({
                 setStage(1);
               }}
             >
-              Назад к фото и цене
+              {tr("Назад к фото и цене")}
             </button>
           )}
         </>
@@ -437,193 +570,277 @@ export function ProfilePage({
   saved?: boolean;
   save?: () => boolean;
 }) {
+  const { t: tr, locale: uiLocale } = useJupLocale();
   const [shared, setShared] = useState("");
-  const offerings = tutor.offerings?.filter((offering) => offering.active) ?? [];
-  const prices = [...slots.map((slot) => slot.price), ...offerings.map((offering) => offering.price)];
+  const offerings =
+    tutor.offerings?.filter((offering) => offering.active) ?? [];
+  const prices = [
+    ...slots.map((slot) => slot.price),
+    ...offerings.map((offering) => offering.price),
+  ];
   const firstPrice = prices.length ? Math.min(...prices) : tutor.price;
   return (
-    <section className={st.profile} aria-label="Анкета преподавателя">
+    <section className={st.profile} aria-label={tr("Анкета преподавателя")}>
       <div className={st.profileNav}>
         <button className={st.link} onClick={back}>
-          {own ? "Кабинет преподавателя" : "Вернуться к поиску"}
+          {tr(own ? "Кабинет преподавателя" : "Вернуться к поиску")}
         </button>
         <div className={st.profileActions}>
-        {save && <button className={st.saveProfile} aria-pressed={saved} onClick={() => {
-          if (save()) setShared(saved ? "Анкета удалена из избранного." : "Сохранено. Сравнение доступно в избранном.");
-        }}><Icon name="bookmark" size={18} />{saved ? "В избранном" : "Сохранить анкету"}</button>}
-        {tutor.verification === "verified" && !example && (
-          <button
-            className={st.link}
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(
-                  location.origin + "/findbuddy#tutors/profile/" + tutor.id,
-                );
-                setShared("Ссылка скопирована.");
-              } catch {
-                setShared("Скопируйте адрес из строки браузера.");
-              }
-            }}
-          >
-            Поделиться анкетой
-          </button>
-        )}
+          {save && (
+            <button
+              className={st.saveProfile}
+              aria-pressed={saved}
+              onClick={() => {
+                if (save())
+                  setShared(
+                    saved
+                      ? "Анкета удалена из избранного."
+                      : "Сохранено. Сравнение доступно в избранном.",
+                  );
+              }}
+            >
+              <Icon name="bookmark" size={18} />
+              {tr(saved ? "В избранном" : "Сохранить анкету")}
+            </button>
+          )}
+          {tutor.verification === "verified" && !example && (
+            <button
+              className={st.link}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(
+                    location.origin + "/findbuddy#tutors/profile/" + tutor.id,
+                  );
+                  setShared("Ссылка скопирована.");
+                } catch {
+                  setShared("Скопируйте адрес из строки браузера.");
+                }
+              }}
+            >
+              {tr("Поделиться анкетой")}
+            </button>
+          )}
         </div>
       </div>
-        <p className={st.profileFeedback} role="status">
-          {shared}
-        </p>
+      <p className={st.profileFeedback} role="status">
+        {tr(shared)}
+      </p>
       <header className={st.profileHero}>
-          <div className={st.identity}>
-            <TutorPhoto tutor={tutor} source={photo} />
-            <div>
-              <p className={st.muted}>
-                {tutor.subject} · {tutor.exam}
-              </p>
-              <h1>{tutor.display_name}</h1>
-              <p>{tutor.headline}</p>
-            </div>
+        <div className={st.identity}>
+          <TutorPortrait tutor={tutor} source={photo} />
+          <div>
+            <p className={st.muted}>
+              {tr(tutor.subject)}
+              {tr(" · ")}
+              {tr(tutor.exam)}
+            </p>
+            <h1>{tutor.display_name}</h1>
+            <p>{tutor.headline}</p>
           </div>
-          <dl className={st.facts}>
-            <div>
-              <dt>Формат</dt>
-              <dd>{tutor.city}</dd>
-            </div>
-            <div>
-              <dt>Язык</dt>
-              <dd>{tutor.language}</dd>
-            </div>
-            <div>
-              <dt>Опыт</dt>
-              <dd>{tutor.experience} г.</dd>
-            </div>
-          </dl>
-          <p className={st.status}>
-            <Icon name={example || local || tutor.verification !== "verified" ? "teacher" : "check"} size={16} />
-            {example
+        </div>
+        <dl className={st.facts}>
+          <div>
+            <dt>{tr("Формат")}</dt>
+            <dd>{tr(tutor.city)}</dd>
+          </div>
+          <div>
+            <dt>{tr("Язык")}</dt>
+            <dd>{tr(tutor.language)}</dd>
+          </div>
+          <div>
+            <dt>{tr("Опыт")}</dt>
+            <dd>
+              {tr(tutor.experience)}
+              {tr(" г.")}
+            </dd>
+          </div>
+        </dl>
+        <p className={st.status}>
+          <Icon
+            name={
+              example || local || tutor.verification !== "verified"
+                ? "teacher"
+                : "check"
+            }
+            size={16}
+          />
+          {tr(
+            example
               ? "Демоанкета"
               : local
                 ? "Локальная анкета"
                 : tutor.verification === "verified"
                   ? "Личность подтверждена"
-                  : "Анкета ожидает проверки"}
-          </p>
-          <div className={st.profileRating}>
-            <Icon name="star" size={16} />
-            {!!tutor.review_count && tutor.rating != null
-              ? <><strong>{tutor.rating.toLocaleString("ru-KZ")}</strong><span>· оценок {tutor.review_count}</span></>
-              : <span>Пока без отзывов</span>}
-          </div>
+                  : "Анкета ожидает проверки",
+          )}
+        </p>
+        <div className={st.profileRating}>
+          <Icon name="star" size={16} />
+          {!!tutor.review_count && tutor.rating != null ? (
+            <>
+              <strong>
+                {tr(
+                  tutor.rating.toLocaleString(
+                    uiLocale === "en" ? "en-GB" : "ru-KZ",
+                  ),
+                )}
+              </strong>
+              <span>
+                {tr("· оценок ")}
+                {tr(tutor.review_count)}
+              </span>
+            </>
+          ) : (
+            <span>{tr("Пока без отзывов")}</span>
+          )}
+        </div>
       </header>
-      <nav className={st.sectionNav} aria-label="Разделы анкеты">
-        {[["profile-about", "О преподавателе"], ...(offerings.length ? [["profile-offerings", "Направления"]] : []), ["profile-booking", "Выбрать время"], ...(reviews ? [["profile-reviews", "Отзывы"]] : [])].map(([id, label]) => <button key={id} onClick={() => {
-          const target = document.getElementById(id);
-          target?.focus({ preventScroll: true });
-          target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
-        }}>{label}</button>)}
+      <nav className={st.sectionNav} aria-label={tr("Разделы анкеты")}>
+        {[
+          ["profile-about", "О преподавателе"],
+          ...(offerings.length ? [["profile-offerings", "Направления"]] : []),
+          ["profile-booking", "Выбрать время"],
+          ...(reviews ? [["profile-reviews", "Отзывы"]] : []),
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => {
+              const target = document.getElementById(id);
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                  .matches
+                  ? "instant"
+                  : "smooth",
+                block: "start",
+              });
+            }}
+          >
+            {tr(label)}
+          </button>
+        ))}
       </nav>
       <div className={st.layout}>
         <div className={st.bioColumn}>
           <div className={st.info} id="profile-about" tabIndex={-1}>
-            <h2>О преподавателе</h2>
-            <p>{tutor.bio}</p>
+            <h2>{tr("О преподавателе")}</h2>
+            <FormattedText value={tutor.bio} />
             {!!tutor.education_entries?.length && (
               <>
-                <h3>Образование</h3>
+                <h3>{tr("Образование")}</h3>
                 {tutor.education_entries.map((e, i) => (
                   <p key={i}>
-                    <strong>{e.institution}</strong>
+                    <strong>{tr(e.institution)}</strong>
                     <br />
-                    {[
-                      e.degree,
-                      e.field,
-                      e.status === "studying" ? "Продолжает учиться" : e.year,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    {tr(
+                      [
+                        e.degree,
+                        e.field,
+                        e.status === "studying" ? "Продолжает учиться" : e.year,
+                      ]
+                        .filter(Boolean)
+                        .join(" · "),
+                    )}
                   </p>
                 ))}
               </>
             )}
             {!!tutor.certificates?.length && (
               <>
-                <h3>Сертификаты</h3>
+                <h3>{tr("Сертификаты")}</h3>
                 {tutor.certificates.map((c, i) => (
                   <p key={i}>
-                    {[c.name, c.issuer, c.result, c.year]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    {tr(
+                      [c.name, c.issuer, c.result, c.year]
+                        .filter(Boolean)
+                        .join(" · "),
+                    )}
                   </p>
                 ))}
-                <small>Сведения указаны преподавателем.</small>
+                <small>{tr("Сведения указаны преподавателем.")}</small>
               </>
             )}
             {!!tutor.spoken_languages?.length && (
               <>
-                <h3>Владение языками</h3>
+                <h3>{tr("Владение языками")}</h3>
                 <p>
-                  {tutor.spoken_languages
-                    .map((l) => l.language + " · " + l.level)
-                    .join(", ")}
+                  {tr(
+                    tutor.spoken_languages
+                      .map((l) => l.language + " · " + l.level)
+                      .join(", "),
+                  )}
                 </p>
               </>
             )}
             {tutor.teaching_approach && (
               <>
-                <h3>Подход к занятиям</h3>
-                <p>{tutor.teaching_approach}</p>
+                <h3>{tr("Подход к занятиям")}</h3>
+                <p>{tr(tutor.teaching_approach)}</p>
               </>
             )}
             {tutor.audience && (
               <>
-                <h3>С кем работает</h3>
-                <p>{tutor.audience}</p>
+                <h3>{tr("С кем работает")}</h3>
+                <p>{tr(tutor.audience)}</p>
               </>
             )}
             {tutor.education && (
               <>
-                <h3>Образование и квалификация</h3>
-                <p>{tutor.education}</p>
+                <h3>{tr("Образование и квалификация")}</h3>
+                <p>{tr(tutor.education)}</p>
               </>
             )}
             {tutor.lesson_plan && (
               <>
-                <h3>Первый урок</h3>
-                <p>{tutor.lesson_plan}</p>
+                <h3>{tr("Первый урок")}</h3>
+                <FormattedText value={tutor.lesson_plan} />
               </>
             )}
           </div>
           {offerings.length > 0 && (
             <div className={st.info} id="profile-offerings" tabIndex={-1}>
-              <h2>Направления занятий</h2>
+              <h2>{tr("Направления занятий")}</h2>
               {offerings.map((o) => (
-                <article
-                  key={o.id}
-                  className={st.offeringCard}
-                >
+                <article key={o.id} className={st.offeringCard}>
                   <h3>{o.title}</h3>
                   <p>
-                    {o.subject} · {o.exam} · {o.languages.join(", ")} ·{" "}
-                    {o.format === "online" ? "Онлайн" : o.city}
+                    {tr(o.subject)}
+                    {tr(" · ")}
+                    {tr(o.exam)}
+                    {tr(" · ")}
+                    {tr(o.languages.join(", "))}
+                    {tr(" ·")}
+                    {tr(" ")}
+                    {tr(o.format === "online" ? "Онлайн" : o.city)}
                   </p>
-                  <p>{o.description}</p>
+                  <FormattedText value={o.description} />
                   <strong className={st.offeringPrice}>
-                    {o.price === 0 ? "Бесплатно" : money(o.price)}
+                    {tr(o.price === 0 ? "Бесплатно" : money(o.price, uiLocale))}
                   </strong>
                   {!own && !example && (
                     <button className={st.link} onClick={() => request(o)}>
-                      Предложить время по этому направлению
+                      {tr("Предложить время по этому направлению")}
                     </button>
                   )}
                 </article>
               ))}
             </div>
           )}
-          {reviews && <div id="profile-reviews" className={st.reviewSection} tabIndex={-1}>{reviews}</div>}
-          <div className={st.report}><ReportProfile kind="teacher" id={tutor.id} /></div>
+          {reviews && (
+            <div
+              id="profile-reviews"
+              className={st.reviewSection}
+              tabIndex={-1}
+            >
+              {tr(reviews)}
+            </div>
+          )}
+          <div className={st.report}>
+            <ReportProfile kind="teacher" id={tutor.id} />
+          </div>
           {groups.length > 0 && (
             <div className={st.info}>
-              <h2>Мини-группы</h2>
+              <h2>{tr("Мини-группы")}</h2>
               {groups.map((g) => (
                 <button
                   key={g.id}
@@ -632,46 +849,68 @@ export function ProfilePage({
                   onClick={() => book(g)}
                 >
                   <span>
-                    <strong>{g.title}</strong>
+                    <strong>{tr(g.title)}</strong>
                     <small>
-                      {lessonDate(g.starts_at)} · UTC+5 · мест{" "}
-                      {g.capacity - g.reserved}
+                      {tr(lessonDate(g.starts_at, uiLocale))}
+                      {tr(" · UTC+5 · мест")}
+                      {tr(" ")}
+                      {tr(g.capacity - g.reserved)}
                     </small>
                   </span>
-                  <strong>{money(g.price)}</strong>
+                  <strong>{tr(money(g.price, uiLocale))}</strong>
                 </button>
               ))}
             </div>
           )}
         </div>
-        <aside className={st.reserve} id="profile-booking" tabIndex={-1} aria-label="Запись на занятие">
-          <div className={st.reserveLabel}><Icon name="calendar" size={17} /><span>{editable ? "Ваша анкета" : "Начнём с одного урока"}</span></div>
-          <h2>{editable ? "Расписание занятий" : "Ваш следующий шаг"}</h2>
+        <aside
+          className={st.reserve}
+          id="profile-booking"
+          tabIndex={-1}
+          aria-label={tr("Запись на занятие")}
+        >
+          <div className={st.reserveLabel}>
+            <Icon name="calendar" size={17} />
+            <span>
+              {tr(editable ? "Ваша анкета" : "Начнём с одного урока")}
+            </span>
+          </div>
+          <h2>{tr(editable ? "Расписание занятий" : "Ваш следующий шаг")}</h2>
           <p className={st.rate}>
             <strong>
-              {firstPrice === 0 ? "Есть бесплатные уроки" : "от " + money(firstPrice)}
+              {tr(
+                firstPrice === 0
+                  ? "Есть бесплатные уроки"
+                  : "от " + money(firstPrice, uiLocale),
+              )}
             </strong>
-            <span> за 60 минут</span>
+            <span>{tr(" за 60 минут")}</span>
           </p>
           {!editable && (
             <p className={st.bookingNote}>
-              60 минут с преподавателем. Запись без списания денег;
-              онлайн-оплата пока не подключена.
+              {tr(
+                "60 минут с преподавателем. Запись без списания денег; онлайн-оплата пока не подключена.",
+              )}
             </p>
           )}
           {editable ? (
             <button className="primary" onClick={edit}>
-              Редактировать анкету
+              {tr("Редактировать анкету")}
             </button>
           ) : (
             <>
               <ProfileSchedule slots={slots} example={example} book={book} />
               {contact && (
                 <button
-                  className={(slots.length ? "secondary" : "primary") + " " + st.contactButton}
+                  className={
+                    (slots.length ? "secondary" : "primary") +
+                    " " +
+                    st.contactButton
+                  }
                   onClick={contact}
                 >
-                  <Icon name="requests" size={17} /> Написать преподавателю
+                  <Icon name="requests" size={17} />
+                  {tr("Написать преподавателю")}
                 </button>
               )}
               <button
@@ -679,7 +918,7 @@ export function ProfilePage({
                 onClick={() => request()}
                 disabled={example}
               >
-                Предложить время и цену
+                {tr("Предложить время и цену")}
               </button>
             </>
           )}

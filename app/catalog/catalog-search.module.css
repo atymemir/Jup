@@ -88,3 +88,7 @@
   .queryPanel { padding-bottom: 0; }
   .dialog { padding: 22px 20px; }
 }
+.goalPresets { margin-top: 12px; font-size: .8125rem; color: rgb(var(--muted)); }
+.goalPresets summary { cursor: pointer; padding-block: 6px; }
+.goalPresets > div { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+.goalPresets button { display: inline-flex; gap: 10px; align-items: center; min-height: 38px; padding: 8px 12px; border: 1px solid rgb(var(--border)); border-radius: 10px; background: white; color: rgb(var(--accent)); }

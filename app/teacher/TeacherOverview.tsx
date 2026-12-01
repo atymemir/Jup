@@ -1,5 +1,8 @@
+"use client";
+import { useLocale as useJupLocale } from "../i18n/LocaleProvider";
 import { type Booking, lessonDate } from "../lib/findbuddy";
 import { Icon } from "../ui/Icon";
+import { lessonClock } from "../lib/lessonSlots";
 import st from "./teacher.module.css";
 
 export function TeacherOverview({
@@ -14,7 +17,16 @@ export function TeacherOverview({
   openPanel,
   add,
   addGroup,
+  attention,
+  openAttention,
 }: {
+  attention?: {
+    id: string;
+    pane: "lesson" | "chat" | "work";
+    label: string;
+    peer: string;
+  }[];
+  openAttention?: (id: string, pane: "lesson" | "chat" | "work") => void;
   name: string;
   next?: Booking;
   slots: number;
@@ -27,76 +39,153 @@ export function TeacherOverview({
   add: () => void;
   addGroup: () => void;
 }) {
+  const { t: tr, locale: uiLocale } = useJupLocale();
+
   return (
     <section className={st.overview}>
       <div className={st.top}>
         <div>
-          <p>Кабинет преподавателя</p>
+          <p>{tr("Кабинет преподавателя")}</p>
           <h1>{name}</h1>
         </div>
         <div className={st.buttons}>
           <button className="primary" onClick={add}>
-            Добавить индивидуальный урок
+            <Icon name="plus" size={18} />
+            {tr("Добавить урок")}
           </button>
           <button className="secondary" onClick={addGroup}>
-            Создать мини-группу
+            {tr("Мини-группа")}
           </button>
         </div>
       </div>
       <div className={st.metrics}>
         {(
           [
-            ["schedule", "Свободные даты", slots],
+            ["schedule", "Уроки для записи", slots],
             ["students", "Ученики", students],
-            ["requests", "Открытые заявки", requests],
+            ["requests", "Заявки", requests],
           ] as const
         ).map(([panel, label, count]) => (
           <button key={panel} onClick={() => openPanel(panel)}>
+            <span className={st.metricTop}>
+              <Icon
+                name={
+                  panel === "schedule"
+                    ? "calendar"
+                    : panel === "students"
+                      ? "groups"
+                      : "requests"
+                }
+                size={19}
+              />
+              <Icon name="arrow" size={15} />
+            </span>
             <strong>{count}</strong>
-            <span>{label}</span>
+            <span>{tr(label)}</span>
           </button>
         ))}
       </div>
-      <div className={st.next}>
-        <div>
-          <p>
-            <Icon name="calendar" size={17} /> Ближайшее занятие
-          </p>
-          <h2>
-            {next
-              ? next.lesson_title || next.subject
-              : "Ближайших записей пока нет"}
-          </h2>
-          <p>
-            {next
-              ? lessonDate(next.starts_at) + " · время Казахстана"
-              : "Опубликуйте время, чтобы ученики могли записаться."}
-          </p>
+      <div className={st.dashboardMain}>
+        <div className={st.next}>
+          <div className={st.nextHeading}>
+            <span className={st.liveDot} />
+            <p>{tr("Ближайшее занятие")}</p>
+            {next && (
+              <span className={st.lessonTime}>
+                {lessonClock(next.starts_at, uiLocale)}
+              </span>
+            )}
+          </div>
+          <div className={st.nextContent}>
+            <h2>
+              {next
+                ? next.lesson_title || tr(next.subject)
+                : tr("Ближайших записей пока нет")}
+            </h2>
+            <p>
+              {next
+                ? lessonDate(next.starts_at, uiLocale) +
+                  tr(" · время Казахстана")
+                : slots > 0
+                  ? tr("Время опубликовано. Первые записи появятся здесь.")
+                  : tr("Добавьте урок и выберите время для записи.")}
+            </p>
+          </div>
+          <div className={st.nextActions}>
+            {next ? (
+              <button className="primary" onClick={() => openNext(next.id)}>
+                {tr("Открыть занятие")}
+                <Icon name="arrowRight" size={17} />
+              </button>
+            ) : (
+              <button className="primary" onClick={add}>
+                <Icon name="plus" size={17} />
+                {tr("Добавить урок")}
+              </button>
+            )}
+            <button onClick={() => openPanel("schedule")}>
+              {tr("Расписание")}
+              <Icon name="arrowRight" size={16} />
+            </button>
+          </div>
         </div>
-        {next && (
-          <button className="primary" onClick={() => openNext(next.id)}>
-            Открыть занятие
-          </button>
-        )}
-        {!next && slots > 0 && (
-          <button className="secondary" onClick={() => openPanel("schedule")}>
-            Открыть расписание
-          </button>
-        )}
+        <aside className={st.quickActions}>
+          <h2>{tr("Быстрые действия")}</h2>
+          {(
+            [
+              ["calendar", "Открыть расписание", () => openPanel("schedule")],
+              ["teacher", "Редактировать анкету", () => openPanel("profile")],
+              ["requests", "Личные сообщения", () => openPanel("messages")],
+            ] as const
+          ).map(([icon, label, action]) => (
+            <button type="button" key={label} onClick={action}>
+              <span>
+                <Icon name={icon} size={19} />
+              </span>
+              {tr(label)}
+              <Icon name="chevron" size={15} />
+            </button>
+          ))}
+        </aside>
       </div>
-      {tasks > 0 && (
-        <button className={st.task} onClick={() => openPanel("students")}>
-          Требуют ответа · {tasks}
-        </button>
+      {!!attention?.length && (
+        <section className={st.attention}>
+          <h2>
+            {tr("Что требует внимания ")}
+            <span>{tasks}</span>
+          </h2>
+          {attention.slice(0, 3).map((item) => (
+            <button
+              key={`${item.id}:${item.pane}:${item.label}`}
+              onClick={() => openAttention?.(item.id, item.pane)}
+            >
+              <span className={st.attentionIcon}>
+                <Icon
+                  name={
+                    item.pane === "work"
+                      ? "teacher"
+                      : item.pane === "chat"
+                        ? "requests"
+                        : "calendar"
+                  }
+                  size={19}
+                />
+              </span>
+              <span>
+                <strong>{tr(item.label)}</strong>
+                <small>{item.peer}</small>
+              </span>
+              <Icon name="arrow" size={17} />
+            </button>
+          ))}
+        </section>
       )}
       {!!unread && (
         <button className={st.task} onClick={() => openPanel("messages")}>
-          Новые сообщения · {unread}
+          {tr("Личные сообщения · ")}
+          {unread}
         </button>
       )}
-      <button className={st.settlementLink} onClick={() => openPanel("wallet")}>
-        Расчёты · пилот без комиссии
-      </button>
     </section>
   );
 }

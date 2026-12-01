@@ -1,8 +1,15 @@
 "use client";
+import { LanguageSwitcher } from "../i18n/LocaleProvider";
+import { useLocale as useJupLocale } from "../i18n/LocaleProvider";
+
 import { LoadingState } from "../ui/LoadingState";
 import { Brand } from "../ui/Brand";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { Notifications } from "../notifications/Notifications";
+import { NotificationBell } from "../notifications/NotificationBell";
+import { useNotifications } from "../notifications/useNotifications";
 import {
   useCallback,
   useEffect,
@@ -21,15 +28,34 @@ import {
   type PlatformDashboard,
 } from "../lib/platform";
 import { TutorForm } from "../profiles/TutorProfile";
-import FindBuddy from "../FindBuddy";
 import { Icon, type IconName } from "../ui/Icon";
 import { StudentProfile } from "./StudentProfile";
-import { Offerings } from "./Offerings";
-import { OrganizationDesk } from "./Organization";
-import { Moderation } from "./Moderation";
-import { OrganizationChat } from "./OrganizationChat";
 import { usePlatformAction } from "./usePlatformAction";
 import st from "./platform.module.css";
+import { WorkspaceSearch } from "../ui/WorkspaceSearch";
+function SectionLoading() {
+  const { t } = useJupLocale();
+  return <LoadingState label={t("Открываем раздел…")} />;
+}
+const FindBuddy = dynamic(() => import("../FindBuddy"), {
+  loading: SectionLoading,
+});
+const Offerings = dynamic(
+  () => import("./Offerings").then((m) => m.Offerings),
+  { loading: SectionLoading },
+);
+const OrganizationDesk = dynamic(
+  () => import("./Organization").then((m) => m.OrganizationDesk),
+  { loading: SectionLoading },
+);
+const Moderation = dynamic(
+  () => import("./Moderation").then((m) => m.Moderation),
+  { loading: SectionLoading },
+);
+const OrganizationChat = dynamic(
+  () => import("./OrganizationChat").then((m) => m.OrganizationChat),
+  { loading: SectionLoading },
+);
 type Area = "public" | "student" | "teacher" | "business" | "admin";
 type Nav = [string, string, IconName, boolean];
 const navigation: Record<Exclude<Area, "public">, Nav[]> = {
@@ -42,7 +68,7 @@ const navigation: Record<Exclude<Area, "public">, Nav[]> = {
     ["centers", "Чаты центров", "groups", false],
   ],
   teacher: [
-    ["overview", "Главная", "teacher", true],
+    ["overview", "Главная", "home", true],
     ["schedule", "Расписание", "calendar", true],
     ["students", "Ученики", "groups", false],
     ["requests", "Заявки", "requests", false],
@@ -53,7 +79,7 @@ const navigation: Record<Exclude<Area, "public">, Nav[]> = {
     ["wallet", "Расчёты в пилоте", "calendar", false],
   ],
   business: [
-    ["overview", "Главная", "teacher", true],
+    ["overview", "Главная", "home", true],
     ["team", "Команда", "groups", true],
     ["schedule", "Расписание", "calendar", true],
     ["messages", "Сообщения", "requests", true],
@@ -75,7 +101,10 @@ function watchHash(update: () => void) {
   return () => window.removeEventListener("hashchange", update);
 }
 export default function AppEntry({ area = "public" }: { area?: Area }) {
+  const { t: tr } = useJupLocale();
+
   const [account, setAccount] = useState<Account | null>(null);
+  const notifications = useNotifications(account?.id ?? null);
   const [data, setData] = useState<PlatformDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -99,11 +128,18 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
     return api<{ account: Account | null }>("viewer")
       .then(async (viewer) => {
         if (!live.current || version.current !== n) return;
-        setAccount(viewer.account);
+        setAccount((current) =>
+          current?.id === viewer.account?.id &&
+          current?.role === viewer.account?.role
+            ? current
+            : viewer.account,
+        );
         if (viewer.account) {
           const p = await api<PlatformDashboard>("platform");
           if (!live.current || version.current !== n) return;
-          setData(p);
+          setData((current) =>
+            JSON.stringify(current) === JSON.stringify(p) ? current : p,
+          );
         } else setData(null);
         setError("");
       })
@@ -124,7 +160,13 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
     let lastRefresh = Date.now();
     let pending = false;
     const update = async () => {
-      if (pending || document.hidden || Date.now() - lastRefresh < 10000) return;
+      if (
+        pending ||
+        document.hidden ||
+        document.activeElement?.closest("form") ||
+        Date.now() - lastRefresh < 10000
+      )
+        return;
       lastRefresh = Date.now();
       pending = true;
       try {
@@ -136,7 +178,7 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
     window.addEventListener("focus", update);
     const timer = setInterval(() => {
       update();
-    }, 15000);
+    }, 30000);
     return () => {
       live.current = false;
       clearInterval(timer);
@@ -148,12 +190,7 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
     area === "admin"
       ? account?.role === "owner" || account?.role === "moderator"
       : account?.role === area;
-  if (loading)
-    return (
-      <main className={st.public}>
-        <LoadingState label="Открываем ваш кабинет…" />
-      </main>
-    );
+  if (loading) return <WorkspaceLoading area={area} panel={panel} />;
   if (!account || !expected)
     return (
       <main className={st.public}>
@@ -161,32 +198,44 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
           <Link className={st.brand} href="/">
             <Brand />
           </Link>
+          <LanguageSwitcher />
         </header>
         <section className={st.hero}>
           <div>
             <p className={st.eyebrow}>
-              {area === "teacher"
-                ? "Для преподавателей"
-                : area === "business"
-                  ? "Для учебных центров"
-                  : area === "admin"
-                    ? "Команда Jup edu"
-                    : "Кабинет ученика"}
+              {tr(
+                area === "teacher"
+                  ? tr("Для преподавателей")
+                  : area === "business"
+                    ? tr("Для учебных центров")
+                    : area === "admin"
+                      ? tr("Команда Jup edu")
+                      : tr("Кабинет ученика"),
+              )}
             </p>
             <h1>
-              {account
-                ? "У этого аккаунта другой кабинет"
-                : "Войдите в свой кабинет"}
+              {tr(
+                account
+                  ? tr("У этого аккаунта другой кабинет")
+                  : tr("Войдите в свой кабинет"),
+              )}
             </h1>
             <p>
-              {account
-                ? `Вы зарегистрированы как «${roleLabels[account.role]}». Откройте свой кабинет, чтобы продолжить.`
-                : "Ученики, преподаватели и учебные центры работают в отдельных кабинетах."}
+              {tr(
+                account
+                  ? tr(
+                      "Вы зарегистрированы как \u00AB{0}\u00BB. Откройте свой кабинет, чтобы продолжить.",
+                      [roleLabels[account.role]],
+                    )
+                  : tr(
+                      "Ученики, преподаватели и учебные центры работают в отдельных кабинетах.",
+                    ),
+              )}
             </p>
             <div className={st.actions}>
               {account && (
                 <a className="primary" href={roleHome(account.role)}>
-                  В свой кабинет
+                  {tr("В свой кабинет")}
                 </a>
               )}
               <Link
@@ -200,7 +249,7 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
                       : "student")
                 }
               >
-                Войти
+                {tr("Войти")}
               </Link>
               {area !== "admin" && (
                 <Link
@@ -214,14 +263,16 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
                         : "student")
                   }
                 >
-                  Создать аккаунт
+                  {tr("Создать аккаунт")}
                 </Link>
               )}
             </div>
             {error && (
               <p className={st.error}>
-                {error}
-                <button onClick={() => void refresh()}>Повторить</button>
+                {tr(error)}
+                <button onClick={() => void refresh()}>
+                  {tr("Повторить")}
+                </button>
               </p>
             )}
           </div>
@@ -231,17 +282,36 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
   if (!data)
     return (
       <main className={st.public}>
-        <p className={st.error}>{error || "Кабинет пока не загрузился."}</p>
+        <p className={st.error}>
+          {tr(error || tr("Кабинет пока не загрузился."))}
+        </p>
         <button className="secondary" onClick={() => void refresh()}>
-          Повторить загрузку
+          {tr("Повторить загрузку")}
         </button>
       </main>
     );
-  if (area === "student" && panel === "account" && !studentReady(data.student_profile))
+  if (
+    area === "student" &&
+    panel === "account" &&
+    !studentReady(data.student_profile)
+  )
     return (
       <main className="onboardingPage">
-        <header><Link className={st.brand} href="/"><Brand /></Link><Link href="/#tutors">К поиску</Link></header>
-        <StudentProfile key={account.id} profile={data.student_profile} refresh={refresh} onComplete={(search) => { location.assign("/findbuddy?" + search + "#tutors"); }} />
+        <header>
+          <Link className={st.brand} href="/">
+            <Brand />
+          </Link>
+          <LanguageSwitcher />
+          <Link href="/#tutors">{tr("К поиску")}</Link>
+        </header>
+        <StudentProfile
+          key={account.id}
+          profile={data.student_profile}
+          refresh={refresh}
+          onComplete={(search) => {
+            location.assign("/findbuddy?" + search + "#tutors");
+          }}
+        />
       </main>
     );
   const name =
@@ -254,17 +324,27 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
     ([key]) => key !== "staff" || account.role === "owner",
   );
   let content;
-  if (area === "business")
+  if (panel === "notifications")
+    content = <Notifications state={notifications} role={account.role} />;
+  else if (area === "business")
     content = <OrganizationDesk data={data} panel={panel} refresh={refresh} />;
   else if (area === "admin")
-    content = <Moderation data={data} panel={panel} refresh={refresh} />;
+    content = (
+      <Moderation key={panel} data={data} panel={panel} refresh={refresh} />
+    );
   else if (area === "student" && panel === "profile")
     content = (
       <StudentProfile
         key={account.id}
         profile={data.student_profile}
         refresh={refresh}
-        onComplete={!studentReady(data.student_profile) ? (search) => { location.assign("/findbuddy?" + search + "#tutors"); } : undefined}
+        onComplete={
+          !studentReady(data.student_profile)
+            ? (search) => {
+                location.assign("/findbuddy?" + search + "#tutors");
+              }
+            : undefined
+        }
       />
     );
   else if (area === "student" && panel === "centers")
@@ -289,9 +369,26 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
           <Link className={st.brand} href="/">
             <Brand />
           </Link>
-          <p className={st.roleLabel}>{roleLabels[account.role]}</p>
+          <p className={st.roleLabel}>{tr(roleLabels[account.role])}</p>
         </div>
-        <nav className={st.nav} aria-label="Ваш кабинет">
+        <nav className={st.nav} aria-label={tr("Ваш кабинет")}>
+          <span className={st.navCaption}>{tr("Рабочее пространство")}</span>
+          <a
+            href="#notifications"
+            aria-current={panel === "notifications" ? "page" : undefined}
+          >
+            <Icon name="bell" size={19} />
+            {tr("События")}
+            {(notifications.data?.unread ?? 0) > 0 && (
+              <span className="notificationBadge">
+                {tr(
+                  notifications.data!.unread > 99
+                    ? "99+"
+                    : notifications.data!.unread,
+                )}
+              </span>
+            )}
+          </a>
           {nav.map(([id, label, icon, mobile]) => (
             <a
               key={id}
@@ -300,31 +397,58 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
               aria-current={panel === id ? "page" : undefined}
             >
               <Icon name={icon} size={19} />
-              {label}
+              {tr(label)}
             </a>
           ))}
         </nav>
         <div className={st.sidebarFoot}>
-          <Link href="/">Публичный каталог</Link>
-          <p>Бесплатный пилот · комиссия 0%</p>
+          <Link href="/">
+            <Icon name="globe" size={18} />
+            {tr("Публичный каталог")}
+            <Icon name="arrow" size={15} />
+          </Link>
+          <p>{tr("Бесплатный пилот · комиссия 0%")}</p>
         </div>
       </aside>
       <div className={st.body}>
         <header className={st.topbar}>
-          <div>
-            <strong>{name || roleLabels[account.role]}</strong>
-            <p>
-              {account.role === "teacher"
-                ? "Ваши ученики и занятия"
-                : account.role === "business"
-                  ? "Команда и занятия центра"
-                  : account.role === "owner" || account.role === "moderator"
-                    ? "Проверка анкет и обращений"
-                    : "Ваш путь к учебной цели"}
-            </p>
+          <Link href="/" className={st.mobileBrand} aria-label="Jup edu">
+            <Brand />
+          </Link>
+          <div className={st.breadcrumb}>
+            <span>{tr(roleLabels[account.role])}</span>
+            <Icon name="chevron" size={13} />
+            <strong>
+              {tr(
+                panel === "notifications"
+                  ? "Уведомления"
+                  : (nav.find(([id]) => id === panel)?.[1] ?? "Мой кабинет"),
+              )}
+            </strong>
           </div>
+          <WorkspaceSearch
+            active={
+              !nav
+                .filter(([, , , mobile]) => mobile)
+                .slice(0, 3)
+                .some(([id]) => id === panel)
+            }
+            items={[
+              ...nav.map(([id, label, icon]) => ({
+                href: "#" + id,
+                label,
+                icon,
+              })),
+              { href: "#notifications", label: "Уведомления", icon: "bell" },
+              { href: "/", label: "Публичный каталог", icon: "globe" },
+              { href: "/telegram", label: "Jup в Telegram", icon: "send" },
+            ]}
+          />
+          <LanguageSwitcher />
+          <NotificationBell role={account.role} state={notifications} />
           <button
-            className={st.textButton}
+            className={st.exitButton}
+            aria-label={tr("Выйти")}
             disabled={exiting}
             onClick={async () => {
               setExiting(true);
@@ -339,7 +463,9 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
                     body: JSON.stringify({ role: "logout" }),
                   });
                 else {
-                  const r = await getSupabase().auth.signOut({ scope: "local" });
+                  const r = await getSupabase().auth.signOut({
+                    scope: "local",
+                  });
                   if (r.error) throw r.error;
                 }
                 location.assign("/findbuddy");
@@ -349,24 +475,140 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
               }
             }}
           >
-            {exiting ? "Выходим…" : "Выйти"}
+            <Icon name="logout" size={18} />
+            <span>{tr(exiting ? tr("Выходим…") : tr("Выйти"))}</span>
           </button>
         </header>
         <div className={st.content}>
           {error && (
             <div className={st.error} role="alert">
-              {error}
+              {tr(error)}
               <button className={st.textButton} onClick={() => void refresh()}>
-                Повторить загрузку
+                {tr("Повторить загрузку")}
               </button>
             </div>
           )}
           {content}
         </div>
+        <nav className={st.mobileDock} aria-label={tr("Основная навигация")}>
+          {nav
+            .filter(([, , , mobile]) => mobile)
+            .slice(0, 3)
+            .map(([id, label, icon]) => (
+              <a
+                key={id}
+                href={"#" + id}
+                aria-current={panel === id ? "page" : undefined}
+              >
+                <Icon name={icon} size={21} />
+                <span>{tr(label)}</span>
+              </a>
+            ))}
+        </nav>
       </div>
     </div>
   );
 }
+function WorkspaceLoading({
+  area,
+  panel,
+}: {
+  area: Exclude<Area, "public">;
+  panel: string;
+}) {
+  const { t } = useJupLocale();
+  const nav = navigation[area].filter(([id]) => id !== "staff");
+  const role = area === "admin" ? "Владелец" : roleLabels[area];
+  return (
+    <div className={st.root} aria-busy="true">
+      <aside className={st.sidebar}>
+        <div>
+          <Link className={st.brand} href="/">
+            <Brand />
+          </Link>
+          <p className={st.roleLabel}>{t(role)}</p>
+        </div>
+        <nav className={st.nav} aria-label={t("Ваш кабинет")}>
+          <span className={st.navCaption}>{t("Рабочее пространство")}</span>
+          <a href="#notifications">
+            <Icon name="bell" size={19} />
+            {t("События")}
+          </a>
+          {nav.map(([id, label, icon, mobile]) => (
+            <a
+              key={id}
+              href={"#" + id}
+              className={mobile ? undefined : st.desktopOnly}
+              aria-current={id === panel ? "page" : undefined}
+            >
+              <Icon name={icon} size={19} />
+              {t(label)}
+            </a>
+          ))}
+        </nav>
+        <div className={st.sidebarFoot}>
+          <Link href="/">
+            <Icon name="globe" size={18} />
+            {t("Публичный каталог")}
+            <Icon name="arrow" size={15} />
+          </Link>
+          <p>{t("Бесплатный пилот · комиссия 0%")}</p>
+        </div>
+      </aside>
+      <div className={st.body}>
+        <header className={st.topbar}>
+          <Link href="/" className={st.mobileBrand} aria-label="Jup edu">
+            <Brand />
+          </Link>
+          <div className={st.breadcrumb}>
+            <span>{t(role)}</span>
+            <Icon name="chevron" size={13} />
+            <strong>
+              {t(nav.find(([id]) => id === panel)?.[1] ?? "Мой кабинет")}
+            </strong>
+          </div>
+          <WorkspaceSearch
+            items={nav.map(([id, label, icon]) => ({
+              href: "#" + id,
+              label,
+              icon,
+            }))}
+          />
+          <LanguageSwitcher />
+          <button
+            className="notificationBell"
+            aria-label={t("Уведомления")}
+            disabled
+          >
+            <Icon name="bell" size={21} />
+          </button>
+          <button className={st.exitButton} aria-label={t("Выйти")} disabled>
+            <Icon name="logout" size={18} />
+          </button>
+        </header>
+        <main className={st.content}>
+          <LoadingState />
+        </main>
+        <nav className={st.mobileDock} aria-label={t("Основная навигация")}>
+          {nav
+            .filter(([, , , mobile]) => mobile)
+            .slice(0, 3)
+            .map(([id, label, icon]) => (
+              <a
+                key={id}
+                href={"#" + id}
+                aria-current={id === panel ? "page" : undefined}
+              >
+                <Icon name={icon} size={21} />
+                <span>{t(label)}</span>
+              </a>
+            ))}
+        </nav>
+      </div>
+    </div>
+  );
+}
+
 function TeacherProfile({
   data,
   refresh,
@@ -374,6 +616,8 @@ function TeacherProfile({
   data: PlatformDashboard;
   refresh: () => Promise<void>;
 }) {
+  const { t: tr } = useJupLocale();
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -381,37 +625,46 @@ function TeacherProfile({
   return (
     <main className={st.stack}>
       <header>
-        <p className={st.eyebrow}>Личная анкета преподавателя</p>
+        <p className={st.eyebrow}>{tr("Личная анкета преподавателя")}</p>
         <h1>
-          {data.tutor ? "Ваш опыт и подход" : "Познакомим учеников с вами"}
+          {tr(
+            data.tutor
+              ? tr("Ваш опыт и подход")
+              : tr("Познакомим учеников с вами"),
+          )}
         </h1>
         <p>
-          Образование, языки и первый урок. Отдельные предметы и цены
-          настраиваются в направлениях.
+          {tr(
+            "Образование, языки и первый урок. Отдельные предметы и цены настраиваются в направлениях.",
+          )}
         </p>
         <div className={st.actions}>
           <a className={st.textButton} href="#offerings">
-            Предметы и цены
+            {tr("Предметы и цены")}
           </a>
           <a className={st.textButton} href="#centers">
-            Мои учебные центры
+            {tr("Мои учебные центры")}
           </a>
         </div>
         {data.tutor && (
           <p className={st.notice}>
-            Статус:{" "}
-            {data.tutor.verification === "verified"
-              ? "Профиль проверен"
-              : data.tutor.verification === "pending"
-                ? "На проверке"
-                : "Нужна доработка"}
-            . Изменение имени или фото требует повторной проверки.
+            {tr("Статус:")}
+            {tr(" ")}
+            {tr(
+              data.tutor.verification === "verified"
+                ? tr("Профиль проверен")
+                : data.tutor.verification === "pending"
+                  ? tr("На проверке")
+                  : tr("Нужна доработка"),
+            )}
+            {tr(". Изменение имени или фото требует повторной проверки.")}
           </p>
         )}
       </header>
       {data.tutor_review_note && (
         <p className={st.notice}>
-          Комментарий модератора: {data.tutor_review_note}
+          {tr("Комментарий модератора: ")}
+          {tr(data.tutor_review_note)}
         </p>
       )}
       <TutorForm
@@ -442,12 +695,12 @@ function TeacherProfile({
       />
       {error && (
         <p className={st.error} role="alert">
-          {error}
+          {tr(error)}
         </p>
       )}
       {notice && (
         <p className={st.notice} role="status">
-          {notice} <a href="#offerings">Открыть направления</a>
+          {tr(notice)} <a href="#offerings">{tr("Открыть направления")}</a>
         </p>
       )}
     </main>
@@ -460,22 +713,24 @@ function TeacherCenters({
   data: PlatformDashboard;
   refresh: () => Promise<void>;
 }) {
+  const { t: tr } = useJupLocale();
+
   const { run, busy, status } = usePlatformAction(refresh);
   return (
     <main className={st.stack}>
       <header>
-        <h1>Учебные центры</h1>
+        <h1>{tr("Учебные центры")}</h1>
         <p>
-          Вы принимаете каждое приглашение самостоятельно. Центр управляет
-          только занятиями от своего имени, ваши личные диалоги остаются
-          закрытыми.
+          {tr(
+            "Вы принимаете каждое приглашение самостоятельно. Центр управляет только занятиями от своего имени, ваши личные диалоги остаются закрытыми.",
+          )}
         </p>
       </header>
       {data.members
         .filter((m) => m.state === "active")
         .map((m) => (
           <div className={st.listRow} key={m.organization_id}>
-            <strong>{m.organization_name}</strong>
+            <strong>{tr(m.organization_name)}</strong>
             <button
               className={st.textButton}
               disabled={busy}
@@ -495,14 +750,15 @@ function TeacherCenters({
                   );
               }}
             >
-              Выйти из команды
+              {tr("Выйти из команды")}
             </button>
           </div>
         ))}
       {!data.members.some((m) => m.state === "active") && (
         <p>
-          Пока нет подключённых центров. Владелец центра может прислать вам
-          личное приглашение.
+          {tr(
+            "Пока нет подключённых центров. Владелец центра может прислать вам личное приглашение.",
+          )}
         </p>
       )}
       {status}

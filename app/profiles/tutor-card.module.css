@@ -60,3 +60,6 @@
 }
 @media (max-width: 360px) { .details { padding: 18px 16px; } .identity { gap: 10px; } .portrait { width: 58px; height: 70px; } .card .person h3 { font-size: 1.15rem; } .save { width: 32px; height: 32px; } .booking { padding-inline: 16px; } .facts { gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+
+/* Keep the complete high-resolution portrait. */
+.portrait img { object-fit: contain; object-position: center; background: rgb(var(--surface-subtle)); }
