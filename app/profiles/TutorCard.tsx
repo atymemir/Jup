@@ -1,11 +1,9 @@
 "use client";
 import { useLocale as useJupLocale } from "../i18n/LocaleProvider";
-
 import { useState } from "react";
 import { lessonDate, money, type Group, type Tutor } from "../lib/findbuddy";
 import { Icon } from "../ui/Icon";
 import st from "./tutor-card.module.css";
-
 const samplePhotos: Record<string, string> = {
   "demo-geo": "geography",
   "demo-sat": "sat",
@@ -20,7 +18,6 @@ export function tutorPortrait(tutor: Tutor, local: boolean) {
   const sample = local && samplePhotos[tutor.id];
   return sample ? "/findbuddy/demo-tutors/" + sample + ".webp" : undefined;
 }
-
 export function TutorCard({
   tutor,
   next,
@@ -30,6 +27,8 @@ export function TutorCard({
   open,
   book,
   contact,
+  direction,
+  matches = [],
 }: {
   tutor: Tutor;
   next?: Group;
@@ -39,138 +38,187 @@ export function TutorCard({
   open: () => void;
   book?: () => void;
   contact?: () => void;
+  direction?: string;
+  matches?: string[];
 }) {
   const { t: tr, locale: uiLocale } = useJupLocale();
-
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const source = tutorPortrait(tutor, local);
   return (
     <article className={st.card} aria-label={tutor.display_name}>
-      <div className={st.cover} data-portrait={!!source && !failed}>
-        <button
-          type="button"
-          className={st.portrait}
-          onClick={open}
-          aria-label={tr("Анкета преподавателя ") + tutor.display_name}
-        >
-          {source && !failed ? (
-            // Uploaded portraits are normalized on the server.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={source}
-              alt=""
-              width={400}
-              height={400}
-              decoding="async"
-              loading="lazy"
-              onError={() => setFailed(true)}
-            />
-          ) : (
-            <span className={st.initial}>{tutor.display_name.slice(0, 1)}</span>
-          )}
-        </button>
-        <span className={st.subject}>
-          {tr(tutor.subject)}
-          <span>{tr(tutor.exam)}</span>
-        </span>
-        {save && (
+      <div className={st.details}>
+        <div className={st.identity}>
           <button
             type="button"
-            className={st.save}
-            aria-label={tr(saved ? "Убрать из избранного" : "Сохранить анкету")}
-            aria-pressed={saved}
-            onClick={save}
+            className={st.portrait}
+            onClick={open}
+            aria-label={tr("Анкета преподавателя " + tutor.display_name)}
           >
-            <Icon name="bookmark" size={19} />
+            {source && failed !== source ? (
+              // Uploaded portraits are normalized on the server.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={source}
+                alt={tr("")}
+                width={400}
+                height={400}
+                decoding="async"
+                loading="lazy"
+                onError={() => setFailed(source)}
+              />
+            ) : (
+              <span className={st.initial}>
+                {tutor.display_name.slice(0, 1)}
+              </span>
+            )}
           </button>
-        )}
-      </div>
-      <div className={st.cardBody}>
-        <div className={st.identity}>
-          <h3>
-            <button type="button" onClick={open}>
-              {tutor.display_name}
+          <div className={st.person}>
+            <p className={st.subject}>
+              {tr(tutor.subject)}{" "}
+              <span>
+                {tr("· ")}
+                {tr(tutor.exam)}
+              </span>
+            </p>
+            <h3>
+              <button type="button" onClick={open}>
+                {tutor.display_name}
+              </button>
+            </h3>
+            <p className={st.verification}>
+              <Icon
+                name={
+                  local || tutor.verification !== "verified"
+                    ? "teacher"
+                    : "check"
+                }
+                size={14}
+              />
+              {tr(
+                local
+                  ? "Демоанкета"
+                  : tutor.verification === "verified"
+                    ? "Личность подтверждена"
+                    : "Анкета на проверке",
+              )}
+            </p>
+            <p className={st.rating}>
+              {!!tutor.review_count && tutor.rating != null ? (
+                <>
+                  <Icon name="star" size={14} />
+                  <strong>
+                    {tr(
+                      tutor.rating.toLocaleString(
+                        uiLocale === "en" ? "en-GB" : "ru-KZ",
+                      ),
+                    )}
+                  </strong>
+                  <span>
+                    {tr("· оценок ")}
+                    {tr(tutor.review_count)}
+                  </span>
+                </>
+              ) : (
+                tr("Пока без отзывов")
+              )}
+            </p>
+          </div>
+          {save && (
+            <button
+              type="button"
+              className={st.save}
+              aria-label={tr(
+                saved ? "Убрать из избранного" : "Сохранить анкету",
+              )}
+              aria-pressed={saved}
+              onClick={save}
+            >
+              <Icon name="bookmark" size={18} />
             </button>
-          </h3>
-          {!local && tutor.verification === "verified" && (
-            <span className={st.verified} title={tr("Личность подтверждена")}>
-              <Icon name="check" size={15} />
-            </span>
           )}
-          {local && <span className={st.example}>{tr("Демоанкета")}</span>}
         </div>
-        <p className={st.headline}>{tutor.headline}</p>
+        <p className={st.headline}>{direction || tutor.headline}</p>
         <p className={st.bio}>{tutor.bio}</p>
         <dl className={st.facts}>
           <div>
-            <dt>{tr("Язык")}</dt>
+            <dt>
+              <Icon name="requests" size={15} />
+              <span className="srOnly">{tr("Язык")}</span>
+            </dt>
             <dd>{tr(tutor.language)}</dd>
           </div>
           <div>
-            <dt>{tr("Формат")}</dt>
+            <dt>
+              <Icon name="pin" size={15} />
+              <span className="srOnly">{tr("Формат")}</span>
+            </dt>
             <dd>{tr(tutor.city)}</dd>
           </div>
           <div>
-            <dt>{tr("Опыт")}</dt>
+            <dt>
+              <Icon name="teacher" size={15} />
+              <span className="srOnly">{tr("Опыт")}</span>
+            </dt>
             <dd>
-              {tutor.experience}
-              {tr(" г.")}
+              {tr(tutor.experience)}
+              {tr(" г. опыта")}
             </dd>
           </div>
         </dl>
-        <p className={st.rating}>
-          {!!tutor.review_count && tutor.rating != null ? (
-            <>
-              <Icon name="star" size={15} />
-              {tr(" ")}
-              {tr(
-                tutor.rating.toLocaleString(
-                  uiLocale === "en" ? "en-GB" : "ru-KZ",
-                ),
-              )}
-              {tr(" · оценок ")}
-              {tutor.review_count}
-            </>
-          ) : (
-            tr("Пока без отзывов")
-          )}
+        {matches.length > 0 && (
+          <div
+            className={st.matches}
+            aria-label={tr("Совпадает с вашим запросом")}
+          >
+            <Icon name="check" size={15} />
+            <span>{tr(matches.join(" · "))}</span>
+          </div>
+        )}
+      </div>
+      <div className={st.booking}>
+        <p className={st.bookingLabel}>
+          {tr(next ? "Индивидуальный урок" : "Занятие с преподавателем")}
         </p>
-        <div className={st.booking}>
-          <div className={st.rate}>
-            <strong>
-              {tr(
-                (next?.price ?? tutor.price) === 0
-                  ? tr("Бесплатно")
-                  : money(next?.price ?? tutor.price, uiLocale),
-              )}
-            </strong>
-            <span>{tr("за урок · 60 минут")}</span>
-          </div>
-          <p className={st.availability}>
-            <Icon name="calendar" size={16} />
+        <div className={st.rate}>
+          <strong>
             {tr(
-              next
-                ? lessonDate(next.starts_at, uiLocale) + " · UTC+5"
-                : tr("Время по договорённости"),
+              (next?.price ?? tutor.price) === 0
+                ? "Бесплатно"
+                : money(next?.price ?? tutor.price, uiLocale),
             )}
-          </p>
-          <button type="button" className="primary" onClick={book ?? open}>
-            {tr(book ? "Записаться на урок" : "Открыть анкету")}
-            <Icon name="arrowRight" size={17} />
-          </button>
-          <div className={st.links}>
-            {book && (
-              <button type="button" onClick={open}>
-                {tr("Об уроках и преподавателе")}
-              </button>
-            )}
-            {contact && (
-              <button type="button" onClick={contact}>
-                {tr("Задать вопрос")}
-              </button>
-            )}
-          </div>
+          </strong>
+          <span>{tr("за 60 минут")}</span>
         </div>
+        <div className={st.availability} data-open={!!next}>
+          <Icon name="calendar" size={17} />
+          <p>
+            <strong>
+              {tr(next ? "Ближайшее время" : "Подберём время вместе")}
+            </strong>
+            <span>
+              {tr(
+                next
+                  ? lessonDate(next.starts_at, uiLocale) + " · UTC+5"
+                  : "Напишите и обсудите удобный день",
+              )}
+            </span>
+          </p>
+        </div>
+        <button type="button" className="primary" onClick={book ?? open}>
+          {tr(book ? "Записаться на урок" : "Открыть анкету")}
+          <span aria-hidden="true">{tr("→")}</span>
+        </button>
+        {contact && (
+          <button type="button" className={st.contact} onClick={contact}>
+            <Icon name="requests" size={16} />
+            {tr(" Задать вопрос")}
+          </button>
+        )}
+        {book && (
+          <button type="button" className={st.profileLink} onClick={open}>
+            {tr("Об уроках и преподавателе")}
+          </button>
+        )}
       </div>
     </article>
   );

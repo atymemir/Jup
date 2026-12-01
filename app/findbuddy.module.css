@@ -2666,3 +2666,35 @@
     padding-right: calc(8px + var(--tg-safe-right, 0px));
   }
 }
+
+/* The search page keeps criteria beside the results, with one readable card per row. */
+.catalogStudio { display: grid; grid-template-columns: 246px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+.catalogStudio > .resultsHeader { grid-column: 2; grid-row: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0 0 16px; gap: 12px; align-items: center; }
+.catalogStudio > .resultsHeader h2 { font-size: 1.5rem; letter-spacing: -.04em; }
+.catalogStudio .resultTools { display: contents; }
+.catalogStudio .resultTools > select { grid-column: 2; grid-row: 1; max-width: 140px; width: auto; font-size: .8125rem; min-height: 40px; }
+.catalogStudio .viewSwitch { grid-column: 1 / -1; grid-row: 2; width: fit-content; }
+.catalogStudio .viewSwitch button { min-height: 38px; padding: 7px 12px; font-size: .8125rem; }
+.catalogStudio > .tutorGrid, .catalogStudio > .focusList { grid-column: 2; grid-row: 4; grid-template-columns: minmax(0, 1fr); width: 100%; gap: 16px; }
+.catalogStudio > .focusList { max-width: none; margin: 0; }
+.catalogStudio .skeleton { min-height: 290px; }
+.catalogStudio > .requestAside { grid-column: 1 / -1; margin-top: 24px; }
+@media (max-width: 1050px) and (min-width: 801px) { .catalogStudio { grid-template-columns: 220px minmax(0, 1fr); gap: 0 20px; } }
+@media (max-width: 800px) {
+  .catalogStudio { display: flex; flex-direction: column; }
+  .catalogStudio > .resultsHeader { width: 100%; margin-top: 24px; margin-bottom: 16px; }
+  .catalogStudio .resultTools { flex-direction: row; }
+  .catalogStudio .viewSwitch { order: 0; width: 100%; }
+  .catalogStudio > .tutorGrid, .catalogStudio > .focusList { width: 100%; }
+  .catalogStudio > .requestAside { margin-top: 24px; }
+}
+@media (max-width: 380px) { .catalogStudio .viewSwitch button { padding-inline: 6px; font-size: .75rem; } }
+
+.page.withShortlist { padding-bottom: 130px; }
+@media (max-width: 800px) { .page.withShortlist { padding-bottom: calc(200px + env(safe-area-inset-bottom)); } }
+@media (max-width: 440px) { .viewSwitch button { min-width: 0; padding-inline: 5px; font-size: .75rem; gap: 4px; } }
+
+.searchSuggestions { display: grid; gap: 8px; margin: 0 0 22px; text-align: left; }
+.searchSuggestions button { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 46px; padding: 10px 14px; border: 1px solid rgb(var(--border)); border-radius: 12px; color: rgb(var(--accent)); background: rgb(var(--surface-subtle)); font-size: .875rem; }
+.searchSuggestions button:hover { border-color: rgb(var(--accent)); }
+.searchSuggestions b { min-width: 24px; padding: 1px 6px; border-radius: 6px; background: white; text-align: center; font-size: .8125rem; }

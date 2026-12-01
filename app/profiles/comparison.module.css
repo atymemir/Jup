@@ -1,0 +1,56 @@
+.dialog { width: min(980px, calc(100% - 32px)); max-height: calc(100dvh - 40px); padding: clamp(20px, 3vw, 32px); border: 1px solid rgb(var(--border)); border-radius: 24px; color: rgb(var(--ink)); background: white; box-shadow: var(--shadow-lg); overflow-y: auto; overscroll-behavior: contain; }
+:global(html):has(.dialog:modal) { overflow: hidden; }
+.dialog::backdrop { background: #101b48a3; backdrop-filter: blur(5px); }
+.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+.dialog .header h2 { font-size: clamp(1.45rem, 3vw, 2rem); margin-top: 6px; }
+.header h2:focus { outline: none; }
+.eyebrow { font-size: .8125rem; color: rgb(var(--accent)); font-weight: 600; }
+.close { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: rgb(var(--surface-subtle)); }
+.description { margin-top: 10px; color: rgb(var(--muted)); font-size: .875rem; line-height: 1.6; }
+.toolbar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; padding: 18px 0; font-size: .8125rem; }
+.toolbar label { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.toolbar input { width: 17px; height: 17px; accent-color: rgb(var(--accent)); }
+.toolbar > span { color: rgb(var(--muted)); }
+.table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; border: 1px solid rgb(var(--border)); border-radius: 16px; overflow: hidden; }
+.labelColumn { width: 24%; }
+.table th, .table td { vertical-align: top; text-align: left; padding: 16px; overflow-wrap: anywhere; border-bottom: 1px solid rgb(var(--border)); }
+.table th + th, .table th + td, .table td + td { border-left: 1px solid rgb(var(--border)); }
+.table thead th { background: rgb(var(--surface-subtle)); font-weight: 400; }
+.table .criteria { font-size: .8125rem; color: rgb(var(--muted)); vertical-align: bottom; padding-bottom: 20px; }
+.person { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.person > span { width: 42px; height: 42px; font-size: 1.25rem; }
+.person > strong { font-size: 1rem; font-weight: 650; }
+.table select { font-size: .8125rem !important; margin-bottom: 8px; font-weight: 400; }
+.courseTitle { font-size: .8125rem; color: rgb(var(--muted)); min-height: 36px; margin-top: 8px; }
+.table tbody th, .table tfoot th { font-size: .8125rem; font-weight: 500; color: rgb(var(--muted)); }
+.table tbody th small { display: block; font-weight: 400; font-size: .6875rem; margin-top: 6px; line-height: 1.6; }
+.table tbody td { font-size: .875rem; white-space: pre-line; line-height: 1.7; }
+.table tbody tr[data-different="true"] td { background: #fafbff; }
+.table tfoot th, .table tfoot td { border-bottom: 0; }
+.actions { display: grid; gap: 8px; }
+.actions > :global(.primary), .actions > :global(.secondary) { font-size: .8125rem; min-height: 44px; padding: 9px 12px; }
+.link, .remove { font-size: .8125rem; min-height: 40px; padding: 6px 0; text-align: center; }
+.link { color: rgb(var(--accent)); }
+.remove { color: rgb(var(--muted)); }
+.link:hover, .remove:hover { text-decoration: underline; }
+.note { color: rgb(var(--muted)); font-size: .75rem; line-height: 1.7; margin-top: 16px; }
+.empty { display: grid; justify-items: center; gap: 14px; text-align: center; padding: 32px 16px; color: rgb(var(--muted)); font-size: .875rem; }
+.empty > svg { color: rgb(var(--accent)); }
+.empty h3 { color: rgb(var(--ink)); }
+.error { background: rgb(var(--danger-bg)); color: rgb(var(--danger-text)); border-radius: 10px; padding: 12px; margin-top: 12px; font-size: .875rem; }
+@media (max-width: 600px) {
+  .dialog { width: calc(100% - 16px); padding: 18px 12px; max-height: calc(100dvh - 16px); border-radius: 20px; }
+  .header, .description, .toolbar, .note { margin-inline: 4px; }
+  .dialog .header h2 { font-size: 1.45rem; }
+  .table th, .table td { padding: 12px 8px; }
+  .labelColumn { width: 28%; }
+  .person { display: grid; gap: 7px; }
+  .person > span { width: 36px; height: 36px; }
+  .person > strong { font-size: .875rem; }
+  .table tbody th, .table tfoot th, .table .criteria { font-size: .6875rem; }
+  .table tbody td { font-size: .75rem; line-height: 1.65; }
+  .table tbody th small { display: none; }
+  .table select { font-size: .75rem !important; padding-left: 7px !important; padding-right: 20px !important; }
+  .courseTitle { font-size: .75rem; }
+  .actions > :global(.primary), .actions > :global(.secondary) { padding-inline: 4px; font-size: .75rem; }
+}

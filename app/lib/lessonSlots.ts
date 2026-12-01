@@ -51,3 +51,16 @@ export function lessonSlotDays(
   }
   return [...days.values()];
 }
+
+export function lessonDirectionKey(slot: Group) {
+  return slot.offering_id
+    ? "offering:" + slot.offering_id
+    : JSON.stringify([slot.subject, slot.exam, slot.language, slot.city]);
+}
+
+export function individualLessonSlots(slots: Group[]) {
+  return slots.filter((slot) =>
+    slot.capacity === 1 && !slot.enrollment_closed &&
+    slot.reserved < slot.capacity && Number.isFinite(Date.parse(slot.starts_at)),
+  );
+}

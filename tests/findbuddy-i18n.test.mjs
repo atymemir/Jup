@@ -111,3 +111,13 @@ test("Kazakh numbers and dates are stable without browser-specific Kazakh ICU da
   assert.equal(money(3000, "kk"), "3\u00a0000 ₸");
   assert.equal(lessonDate("2026-12-31T20:30:00Z", "kk"), "1 қаң., 01:30");
 });
+
+test("integrated tutor discovery translates actions while preserving counts, times and names", () => {
+  assert.equal(translate("Показать анкеты · 3", "en"), "Show profiles · 3");
+  assert.equal(translate("Продолжить запись · 09:00", "en"), "Continue booking · 09:00");
+  assert.equal(translate("Убрать из избранного: Алия", "en"), "Remove from saved: Алия");
+  assert.equal(translate("Направление: SAT Math", "kk"), "Бағыт: SAT Math");
+  assert.match(translate("До 7 000 ₸", "kk"), /7\s000 ₸ дейін/);
+  assert.equal(translate("Без ограничения бюджета", "en"), "No budget limit");
+  assert.equal(translate("Совпадает с вашим запросом", "en"), "Matches your search");
+});
