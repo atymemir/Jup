@@ -1,5 +1,6 @@
 "use client";
 import { useLocale as useJupLocale } from "../i18n/LocaleProvider";
+import Link from "next/link";
 import { useId, useState } from "react";
 import { money, type Group } from "../lib/findbuddy";
 import {
@@ -180,7 +181,7 @@ export function ProfileSchedule({
       <div className={st.selection} aria-live="polite" aria-atomic="true">
         {selected ? (
           <>
-            <strong>{selected.title}</strong>
+            <strong>{example ? selected.title : <Link href={"/lessons/" + selected.id}>{selected.title} ↗</Link>}</strong>
             <p>
               {tr(selected.language)}
               {tr(" · ")}

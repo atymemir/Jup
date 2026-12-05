@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   authLoginHref,
   authDestination,
+  workspaceDestination,
   authEmailRedirect,
   parseAuthIntent,
   currentAuthIntent,
@@ -180,4 +181,22 @@ test("teacher signup resumes its panel and legacy callbacks use Jup while local 
     assert.equal(new URL(authEmailRedirect(origin, "confirm", "business", null)).origin, origin);
   }
   assert.equal(new URL(authEmailRedirect("https://www.tryalga.app", "confirm", "teacher", null)).origin, "https://jup-atymemirs-projects.vercel.app");
+});
+
+test("workspace and center links return to the original screen for the matching role", () => {
+  for (const [role, area, panel] of [
+    ["student", "student", "account/lesson/" + id],
+    ["teacher", "teacher", "offerings"],
+    ["business", "business", "team"],
+    ["owner", "admin", "staff"],
+    ["moderator", "admin", "audit"],
+  ]) {
+    const intent = "workspace/" + area + "/" + panel;
+    const login = new URL(authLoginHref(intent), "https://example.test");
+    assert.equal(workspaceDestination(role, login.searchParams.get("continue")), "/findbuddy/" + area + "#" + panel);
+  }
+  assert.equal(workspaceDestination("student", "center-chat/" + id), "/findbuddy/centers/" + id + "#chat");
+  assert.equal(workspaceDestination("business", "workspace/admin/audit"), null);
+  assert.equal(workspaceDestination("moderator", "workspace/admin/staff"), null);
+  assert.equal(workspaceDestination("student", "workspace/student/../../outside"), null);
 });

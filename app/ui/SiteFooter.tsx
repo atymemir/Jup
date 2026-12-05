@@ -17,6 +17,7 @@ export function SiteFooter() {
       </div>
       <nav aria-label={tr("О сервисе")}>
         <span>{tr("Разобраться")}</span>
+        <Link href="/centers">{tr("Все учебные центры")}</Link>
         <Link href="/landing">{tr("О Jup edu")}</Link>
         <Link href="/guide">{tr("Как пользоваться")}</Link>
         <Link href="/guide#questions">{tr("Вопросы и ответы")}</Link>

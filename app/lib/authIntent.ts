@@ -1,6 +1,15 @@
 // Only known in-app actions are accepted; arbitrary redirect URLs are never followed.
 const uuid = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
 const patterns = [
+  new RegExp(`^center-chat/${uuid}$`, "i"),
+  /^workspace\/student\/(account|tutors|messages|profile|requests|centers|notifications)$/,
+  /^workspace\/teacher\/(overview|schedule|students|requests|messages|profile|offerings|centers|wallet|notifications)$/,
+  /^workspace\/business\/(overview|team|schedule|messages|offerings|students|page|notifications)$/,
+  /^workspace\/admin\/(queue|teachers|organizations|reports|audit|staff|notifications)$/,
+  new RegExp(`^workspace/(student|teacher)/account/(lesson|chat|work)/${uuid}$`, "i"),
+  new RegExp(`^workspace/(student|teacher)/messages/(new|thread)/${uuid}$`, "i"),
+  new RegExp(`^workspace/teacher/slot/${uuid}$`, "i"),
+  /^workspace\/student\/account\/calendar$/,
   new RegExp(`^request/(?:${uuid})?$`, "i"),
   new RegExp(`^join/${uuid}$`, "i"),
   /^tab\/(tutors|groups|requests|account|teacher|messages)$/,
@@ -17,6 +26,18 @@ export function parseAuthIntent(value: string | null | undefined) {
     patterns.some((pattern) => pattern.test(value))
     ? value.toLowerCase()
     : null;
+}
+export function workspaceDestination(role: string, intent: string | null) {
+  const next = parseAuthIntent(intent);
+  if (!next) return null;
+  if (next.startsWith("center-chat/") && role === "student")
+    return "/findbuddy/centers/" + next.split("/")[1] + "#chat";
+  const area = role === "owner" || role === "moderator" ? "admin" : role;
+  const prefix = "workspace/" + area + "/";
+  if (!next.startsWith(prefix)) return null;
+  const section = next.slice(prefix.length);
+  if (section === "staff" && role !== "owner") return null;
+  return "/findbuddy/" + area + "#" + section;
 }
 export function storedSessionValue(key: string) {
   try {

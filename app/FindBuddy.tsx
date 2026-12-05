@@ -11,6 +11,7 @@ import { LoadingState } from "./ui/LoadingState";
 import { Brand } from "./ui/Brand";
 import { CalendarSubscription } from "./lessons/CalendarSubscription";
 import { Calendar } from "./lessons/Calendar";
+import { ShareLesson } from "./lessons/ShareLesson";
 import { BookingSummary } from "./lessons/BookingSummary";
 import { api } from "./lib/api";
 import { fetchJson } from "./lib/http";
@@ -452,7 +453,7 @@ export default function FindBuddy({
           ? currentAuthIntent(window.location.search)
           : null;
         if (intent) {
-          if (id) consumeAuthIntent();
+          if (id || intent.startsWith("join/")) consumeAuthIntent();
           const [kind, key] = intent.split("/");
           if (kind === "request") {
             const snapshot = storedSessionValue("fb-request-filters");
@@ -1164,7 +1165,7 @@ export default function FindBuddy({
                 disabled={busy || paid || Date.parse(booking.starts_at) <= now}
                 onClick={() =>
                   window.confirm(
-                    "Отменить запись на это занятие? Место освободится для другого ученика.",
+                    tr("Отменить запись на это занятие? Место освободится для другого ученика."),
                   ) &&
                   void mutate(
                     "cancel",
@@ -2045,7 +2046,7 @@ export default function FindBuddy({
                               : `Свободно мест: ${g.capacity - g.reserved} из ${g.capacity}`
                           }
                         />
-                        <h3>{tr(g.title)}</h3>
+                        <h3>{demo ? tr(g.title) : <Link href={"/lessons/" + g.id}>{g.title}</Link>}</h3>
                         <p>{tr(g.description)}</p>
                         <div className={styles.meta}>
                           {tr(g.exam)}
@@ -2888,7 +2889,7 @@ export default function FindBuddy({
                         id={"slot-" + g.id}
                       >
                         <div>
-                          <strong>{g.title}</strong>
+                          <strong><Link href={"/lessons/" + g.id}>{g.title}</Link></strong>
                           <p>
                             {tr(lessonDate(g.starts_at, uiLocale))} ·{tr(" ")}
                             {tr(
@@ -2906,6 +2907,7 @@ export default function FindBuddy({
                             {g.reserved}/{g.capacity}
                           </p>
                         </div>
+                        {!enrollment(g, null, [], now) && <ShareLesson id={g.id} />}
                         <details
                           key={
                             g.id + String(subpage === "slot" && itemId === g.id)
@@ -2960,7 +2962,7 @@ export default function FindBuddy({
                             onClick={() => {
                               if (
                                 window.confirm(
-                                  "Закрыть набор? Существующие записи сохранятся.",
+                                  tr("Закрыть набор? Существующие записи сохранятся."),
                                 )
                               )
                                 void mutate(
@@ -3217,7 +3219,7 @@ export default function FindBuddy({
               >
                 <Link
                   className="primary"
-                  href="/login?role=student&mode=signup"
+                  href={authLoginHref("join/" + modal.group.id, search, false, true)}
                 >
                   {tr("Регистрация ученика")}
                 </Link>
