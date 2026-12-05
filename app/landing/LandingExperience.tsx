@@ -3,7 +3,6 @@ import { useLocale as useJupLocale } from "../i18n/LocaleProvider";
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { StudyPhoto } from "../ui/StudyPhoto";
 import { Icon } from "../ui/Icon";
 import { ChoiceCard } from "../ui/SetupControls";
 import { money } from "../lib/findbuddy";
@@ -82,7 +81,6 @@ export function HeroFinder() {
           ))}
         </nav>
       </div>
-      <StudyPhoto className={st.coverPhoto} />
       <div className={st.finder}>
         <div className={st.finderHeading}>
           <span className={st.featureIcon}>
@@ -90,7 +88,7 @@ export function HeroFinder() {
           </span>
           <div>
             <h2>{tr("Начнём с вашей цели")}</h2>
-
+            <p>{tr("Пара деталей — и можно выбирать.")}</p>
           </div>
         </div>
         <fieldset className={st.goalChoices}>

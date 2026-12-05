@@ -605,7 +605,3 @@
   padding: 24px;
 }
 .profileHero .avatar img { object-fit: contain; }
-
-.profileHero { border-radius: 8px; background: #f0efe6; border: 0; border-top: 3px solid var(--ink-solid); }
-.profileHero .identity h1 { font-family: var(--display); font-weight: 500; line-height: 1.05; letter-spacing: -.045em; }
-.profileHero .avatar { border-radius: 8px; }

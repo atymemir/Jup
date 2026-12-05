@@ -13,7 +13,6 @@ import {
   type CatalogFilters,
   type CatalogSearch as SearchState,
 } from "../lib/catalogSearch";
-import { StudyPhoto } from "../ui/StudyPhoto";
 import { Icon } from "../ui/Icon";
 import st from "./catalog-search.module.css";
 type Criteria = {
@@ -292,18 +291,33 @@ export function CatalogSearch({
   return (
     <>
       <header className={st.intro}>
-        <div className={st.coverCopy}>
-          <p className={st.eyebrow}>{tr("Преподаватели и занятия в Казахстане")}</p>
+        <div>
+          <p className={st.eyebrow}>
+            {tr("Учёба начинается с вашего человека")}
+          </p>
           <h1>
-            {tr("Найдите того,")}<br />
+            {tr("Найдите того,")}
+            <br />
+            {tr(" ")}
             <em>{tr("с кем понятно.")}</em>
           </h1>
-          <p className={st.lead}>{tr("Под вашу цель, язык и комфортный бюджет.")}</p>
-          <button className={st.guideLink} type="button" onClick={guide}>
-            {tr("Помочь с выбором ")} <Icon name="arrowRight" size={17} />
-          </button>
+          <p className={st.lead}>
+            {tr("Под вашу цель, язык и комфортный бюджет.")}
+          </p>
         </div>
-        <StudyPhoto className={st.coverPhoto} />
+        <aside className={st.guide}>
+          <span className={st.guideIcon}>
+            <Icon name="teacher" size={24} />
+          </span>
+          <div>
+            <h2>{tr("С кого начать?")}</h2>
+            <p>{tr("Три шага — и ваш запрос готов.")}</p>
+          </div>
+          <button type="button" onClick={guide}>
+            {tr("Помочь с выбором ")}
+            <Icon name="send" size={14} />
+          </button>
+        </aside>
       </header>
       <section
         className={st.queryPanel}

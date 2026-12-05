@@ -645,27 +645,15 @@
 }
 @media (max-width: 700px) {
   .quickActions > button {
-    font-size: 0.7rem;
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
   }
   .nextActions {
-    flex-wrap: nowrap;
-    gap: 16px;
+    gap: 8px 16px;
   }
-  .nextActions :global(.primary) {
-    padding-inline: 13px;
-    font-size: 0.7rem;
-    gap: 9px;
-  }
+  .nextActions :global(.primary),
   .nextActions > button:last-child:not(:first-child) {
-    font-size: 0.67rem;
+    min-height: 44px;
+    font-size: 0.8125rem;
   }
 }
-
-.metrics { gap: 0; border-block: 1px solid var(--rule); background: white; }
-.metrics button { padding: clamp(12px, 2vw, 24px); border: 0; border-radius: 0; background: transparent; }
-.metrics button + button { border-left: 1px solid var(--rule); }
-.metrics strong { font: 500 clamp(1.9rem, 3vw, 3rem)/1.1 var(--display); }
-.next { border-radius: 6px; background: #243456; }
-.next::after { content: none; }
-.next .nextContent h2 { font: 500 clamp(1.6rem, 2.7vw, 2.4rem)/1.15 var(--display); }
-.metrics button:hover { background: #f6f6ef; }

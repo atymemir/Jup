@@ -315,8 +315,28 @@ export default function Login() {
       </header>
       <div className="authLayout">
         <aside className="authCompanion">
-          <div className="authCover" aria-hidden="true" />
-          <h2>{tr(role === "teacher" ? "Кабинет преподавателя" : role === "business" ? "Учебный центр" : "Кабинет ученика")}</h2>
+          <p className="authEyebrow">{tr("Свой человек для учёбы")}</p>
+          <h2>
+            {role === "teacher" ? (
+              <>
+                {tr("Ваши знания.")}
+                <br />
+                {tr("Чей-то следующий шаг.")}
+              </>
+            ) : role === "business" ? (
+              <>
+                {tr("Ваша команда.")}
+                <br />
+                {tr("Всё в одном месте.")}
+              </>
+            ) : (
+              <>
+                {tr("Когда понятно,")}
+                <br />
+                {tr("учиться проще.")}
+              </>
+            )}
+          </h2>
           <p>
             {tr(
               role === "teacher"
@@ -332,6 +352,72 @@ export default function Login() {
                     ),
             )}
           </p>
+          <div className="authBenefits">
+            {(role === "teacher"
+              ? [
+                  [
+                    "teacher",
+                    "Анкета с вашим подходом",
+                    "Покажите, чему и как вы учите.",
+                  ],
+                  [
+                    "calendar",
+                    "Расписание без переписок",
+                    "Ученики выбирают свободное время.",
+                  ],
+                  [
+                    "requests",
+                    "Связь после урока",
+                    "Чат, материалы и домашние задания рядом.",
+                  ],
+                ]
+              : role === "business"
+                ? [
+                    [
+                      "groups",
+                      "Своя команда",
+                      "Приглашайте преподавателей в центр.",
+                    ],
+                    [
+                      "calendar",
+                      "Общее расписание",
+                      "Направления, занятия и записи учеников.",
+                    ],
+                    [
+                      "requests",
+                      "Прямой контакт",
+                      "Обращения учеников в одном кабинете.",
+                    ],
+                  ]
+                : [
+                    [
+                      "search",
+                      "Выбираете вы",
+                      "Подход, язык и цена видны заранее.",
+                    ],
+                    [
+                      "calendar",
+                      "Урок в удобное время",
+                      "Запишитесь или обсудите свой вариант.",
+                    ],
+                    [
+                      "requests",
+                      "Дальше всё рядом",
+                      "Занятия, чат и материалы в одном аккаунте.",
+                    ],
+                  ]
+            ).map(([icon, title, description]) => (
+              <div key={title}>
+                <span>
+                  <Icon name={icon as IconName} size={21} />
+                </span>
+                <div>
+                  <strong>{tr(title)}</strong>
+                  <p>{tr(description)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
           <p className="authPilot">
             {tr("Бесплатный пилот · комиссия платформы 0%")}
           </p>

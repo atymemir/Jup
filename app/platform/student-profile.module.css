@@ -59,7 +59,3 @@
 @media(max-width: 480px) { .main { padding: 24px 20px; border-radius: 20px; } .heading { margin-bottom: 24px; } .eyebrow { font-size: .8125rem; } .twoColumns { grid-template-columns: 1fr; } .savedHeading { align-items: flex-start; gap: 14px; } .avatar { width: 48px; height: 48px; font-size: 1.4rem; border-radius: 14px; } .savedBody .summaryList { grid-template-columns: 1fr; gap: 20px; } .savedActions { flex-direction: column; align-items: stretch; } .savedActions :global(.primary) { width: 100%; } .budget { padding: 16px 12px; } }
 .eyebrow > button { padding: 0; color: rgb(var(--muted)); font-weight: 400; font-size: .8125rem; text-underline-offset: 3px; }
 .eyebrow > button:hover { text-decoration: underline; }
-
-.heading h1 { font-family: var(--display); font-weight: 500; }
-.main, .saved { border-radius: 8px; border-top: 3px solid var(--ink-solid); }
-.summary { background: #efeee5; border-radius: 6px; }

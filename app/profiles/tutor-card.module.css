@@ -63,10 +63,3 @@
 
 /* Keep the complete high-resolution portrait. */
 .portrait img { object-fit: contain; object-position: center; background: rgb(var(--surface-subtle)); }
-
-.card { border-radius: 8px; border-color: var(--rule); }
-.card:hover { box-shadow: 0 4px 18px #2527190c; }
-.booking { background: #f5f5ed; }
-.card .person h3 { font-family: var(--display); font-weight: 500; font-size: clamp(1.5rem, 2.1vw, 2rem); line-height: 1.08; }
-.portrait { border-radius: 6px; }
-.rate strong { font-variant-numeric: tabular-nums; color: var(--ink-solid); }

@@ -7,8 +7,6 @@ import { getServerLocale } from "../../i18n/server";
 import { LanguageSwitcher } from "../../i18n/LocaleProvider";
 import { lessonDate, money, type Catalog } from "../../lib/findbuddy";
 import { parseAuthIntent } from "../../lib/authIntent";
-import { dateFormatter } from "../../lib/localeFormat.mjs";
-import { lessonClock } from "../../lib/lessonSlots";
 import { enrollment } from "../../lib/schedule";
 import { previewAllowed, previewData } from "../../server/preview";
 import { Brand } from "../../ui/Brand";
@@ -62,8 +60,6 @@ export async function generateMetadata({ params }: Props) {
 export default async function LessonPage({ params }: Props) {
   const { lesson, tutor, local, blocked } = await publicLesson((await params).id);
   const { t, locale } = await getServerLocale();
-  const starts = new Date(lesson.starts_at);
-  const longDate = dateFormatter(locale, { timeZone: "Asia/Almaty", day: "numeric", month: "long", weekday: "long" }).format(starts);
   const profile = "/#tutors/profile/" + tutor.id;
   return (
     <main className={st.page}>
@@ -84,14 +80,9 @@ export default async function LessonPage({ params }: Props) {
           )}
         </section>
         <section className={st.ticket} aria-label={t("Условия выбранного занятия")}>
-          <header className={st.ticketHead}>
-            <p>{t(lesson.capacity === 1 ? "Индивидуальный урок" : "Мини-группа")}</p>
-            <h2><time dateTime={lesson.starts_at}>
-              <span>{longDate}</span>
-              {lessonClock(lesson.starts_at, locale)}
-            </time></h2>
-            <small>{t("Время Казахстана · UTC+5")}</small>
-          </header>
+          <p className={st.subject}>{t(lesson.capacity === 1 ? "Индивидуальный урок" : "Мини-группа")}</p>
+          <h2><time dateTime={lesson.starts_at}>{lessonDate(lesson.starts_at, locale)}</time></h2>
+          <p>{t("Время Казахстана · UTC+5")}</p>
           <dl>
             <div><dt>{t("Длительность")}</dt><dd>{t("60 минут")}</dd></div>
             <div><dt>{t("Формат")}</dt><dd>{t(lesson.city)}</dd></div>
