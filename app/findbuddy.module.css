@@ -2698,3 +2698,23 @@
 .searchSuggestions button { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 46px; padding: 10px 14px; border: 1px solid rgb(var(--border)); border-radius: 12px; color: rgb(var(--accent)); background: rgb(var(--surface-subtle)); font-size: .875rem; }
 .searchSuggestions button:hover { border-color: rgb(var(--accent)); }
 .searchSuggestions b { min-width: 24px; padding: 1px 6px; border-radius: 6px; background: white; text-align: center; font-size: .8125rem; }
+.topline {
+  border: 0;
+  border-bottom: 2px solid var(--ink-solid);
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: none;
+  padding-inline: 0;
+}
+.accountLinks .registerLink { background: var(--ink-solid); border-color: var(--ink-solid); }
+.previewBanner { color: rgb(var(--muted)); }
+.catalogStudio > .resultsHeader h2, .groupHero h1 {
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -.04em;
+}
+.catalogStudio > .resultsHeader h2 { font-size: clamp(1.7rem, 2.5vw, 2.4rem); }
+.groupHero em { color: var(--cobalt); background: none; font-style: italic; }
+@media (max-width: 800px) {
+  .topline .tabs { border-top: 1px solid var(--rule); }
+}

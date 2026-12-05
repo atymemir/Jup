@@ -1,5 +1,6 @@
 "use client";
 import { useLocale as useJupLocale } from "../i18n/LocaleProvider";
+import { Brand } from "./Brand";
 import Link from "next/link";
 export function SiteFooter() {
   const { t: tr } = useJupLocale();
@@ -8,7 +9,7 @@ export function SiteFooter() {
     <footer className="siteFooter">
       <div>
         <Link className="footerBrand" href="/">
-          Jup edu
+          <Brand />
         </Link>
         <p>
           {tr("От казахского «жұп» — пара. Найди своего человека для учёбы.")}

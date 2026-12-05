@@ -46,3 +46,23 @@
   .layout { grid-template-columns: 1fr; grid-template-areas: "story" "ticket" "description"; grid-template-rows: auto; }
   .catalog { margin-bottom: 0; }
 }
+.header { border-bottom: 2px solid var(--ink-solid); }
+.story h1 { font-family: var(--display); font-weight: 500; }
+.story > .subject { color: var(--cobalt); }
+.ticket { border-radius: 6px; border-color: var(--rule); border-top: 5px solid var(--cobalt); box-shadow: none; }
+.ticket h2 { font-family: var(--display); font-weight: 500; font-variant-numeric: lining-nums; }
+.ticket dl { border-bottom-style: dashed; }
+.total strong { font-variant-numeric: tabular-nums; }
+.ticket { --ticket-pad: clamp(20px, 3vw, 32px); padding: var(--ticket-pad); overflow: hidden; border-top: 0; }
+.ticketHead {
+  display: grid;
+  gap: 10px;
+  margin: calc(-1 * var(--ticket-pad)) calc(-1 * var(--ticket-pad)) 0;
+  padding: var(--ticket-pad);
+  color: white;
+  background: #243456;
+}
+.ticketHead p { color: #e0e6f7; font-size: .875rem; }
+.ticketHead h2 { font-size: clamp(2.5rem, 4vw, 3.75rem); line-height: 1; }
+.ticketHead time span { display: block; font: 500 1.1rem/1.4 var(--display); margin-bottom: 8px; }
+.ticket .ticketHead small { color: #dfe7f9; }

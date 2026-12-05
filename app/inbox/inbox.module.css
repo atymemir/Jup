@@ -1,7 +1,7 @@
 .workspace {
   margin-top: 27px;
   --line: rgb(var(--border));
-  --muted: rgb(var(--muted));
+  --inbox-muted: rgb(var(--muted));
   --brand-primary: #263de1;
 }
 .title,
@@ -24,7 +24,7 @@
 .person p,
 .emptyList,
 .blank p {
-  color: var(--muted);
+  color: var(--inbox-muted);
 }
 .shell {
   display: grid;
@@ -54,7 +54,7 @@
 .search {
   display: flex;
   align-items: center;
-  color: var(--muted);
+  color: var(--inbox-muted);
   gap: 7px;
   min-width: 0;
 }
@@ -114,7 +114,7 @@
 .threadWords span,
 .person p {
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--inbox-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -133,7 +133,7 @@
 .loading {
   padding: 13px;
   font-size: 0.91rem;
-  color: var(--muted);
+  color: var(--inbox-muted);
 }
 .threadHead {
   padding: 12px 14px;
@@ -201,7 +201,7 @@
   display: block;
   text-align: right;
   font-size: 0.72rem;
-  color: var(--muted);
+  color: var(--inbox-muted);
 }
 .composer {
   padding: 10px 12px;
@@ -351,14 +351,14 @@
 .bubble[data-mine="true"] { background: var(--brand-primary); color: white; border-radius: 15px 15px 4px 15px; }
 .bubble time { font-size: .75rem; margin-top: 5px; }
 .bubble[data-mine="true"] time { color: rgb(var(--surface-subtle)); }
-.dayDivider { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0; color: var(--muted); font-size: .75rem; }
+.dayDivider { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0; color: var(--inbox-muted); font-size: .75rem; }
 .dayDivider::before, .dayDivider::after { content: ""; height: 1px; background: var(--line); flex: 1; }
 .newMessages { align-self: center; background: white; color: var(--brand-primary); border: 1px solid var(--line); border-radius: 12px; min-height: 40px; padding: 8px 16px; margin: 0 0 10px; font-size: .875rem; box-shadow: 0 3px 12px rgb(var(--ink) / .06); }
 .composer { align-items: flex-start; gap: 10px; padding: 14px; background: white; }
 .composerField { display: grid; gap: 7px; flex: 1; min-width: 0; }
 .composer textarea { width: 100%; font-size: 1rem !important; min-height: 56px; max-height: 150px; border-radius: 12px !important; padding: 11px 13px !important; line-height: 1.5; }
 .composer > :global(.primary) { min-height: 50px; border-radius: 12px; gap: 8px; font-size: .875rem; padding-inline: 16px; flex-shrink: 0; }
-.composerHint { display: flex; gap: 10px; justify-content: space-between; color: var(--muted); font-size: .75rem; line-height: 1.45; }
+.composerHint { display: flex; gap: 10px; justify-content: space-between; color: var(--inbox-muted); font-size: .75rem; line-height: 1.45; }
 .composerHint > span:last-child:not(:first-child) { white-space: nowrap; }
 .prompts { display: grid; width: 100%; gap: 8px; margin-top: 8px; }
 .prompts button { border-radius: 11px; min-height: 44px; padding: 10px 14px; font-size: .875rem; line-height: 1.5; text-align: left; }
@@ -383,3 +383,8 @@
   .blank { max-width: 390px; padding: 18px; }
 }
 @media(max-width: 735px) { .workspace[data-thread-open="true"] { margin: 0 !important; } }
+
+.title h1 { font-family: var(--display); font-weight: 500; letter-spacing: -.04em; }
+.shell { border-radius: 8px; border-color: var(--rule); }
+.sideTools { background: #f5f5ef; }
+.threadHead { border-bottom: 1px solid var(--rule); }

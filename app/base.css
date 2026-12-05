@@ -1,4 +1,11 @@
+@import "./ui/fonts/spectral.css";
+
 :root {
+  --display: "Spectral", Georgia, "Times New Roman", serif;
+  --paper: #f8f7f2;
+  --ink-solid: #202521;
+  --cobalt: #243fc3;
+  --rule: #d9d9ce;
   color-scheme: light;
   --brand-text-gradient: linear-gradient(110deg, #287ac3, #365bfa 48%, #2113ed);
   --brand-gradient: linear-gradient(
@@ -8,13 +15,13 @@
     #2d41ff 76%,
     #1800ff 100%
   );
-  --ink: 27 39 64;
-  --muted: 94 106 124;
-  --accent: 49 83 237;
+  --ink: 32 37 33;
+  --muted: 88 94 86;
+  --accent: 36 63 195;
   --surface: 255 255 255;
-  --surface-subtle: 236 241 248;
-  --border: 215 224 236;
-  --border-strong: 182 193 208;
+  --surface-subtle: 241 241 234;
+  --border: 218 218 207;
+  --border-strong: 174 178 165;
   --accent-border: 151 174 231;
   --danger-bg: 255 241 235;
   --danger-border: 202 138 118;
@@ -32,7 +39,7 @@ body {
   display: flow-root;
   min-height: 100svh;
   color: rgb(var(--ink));
-  background: #edf1f7;
+  background: var(--paper);
   font:
     16px/1.5 -apple-system,
     BlinkMacSystemFont,
@@ -1474,8 +1481,8 @@ button.primary .loadingOrbit {
     transform 0.16s;
 }
 .primary {
-  background: #3153ed;
-  box-shadow: 0 4px 10px #3153ed0c;
+  background: var(--cobalt);
+  box-shadow: none;
 }
 .primary:hover:not(:disabled) {
   background: #2545d3;
@@ -1524,7 +1531,7 @@ textarea::placeholder {
   background-color: white;
 }
 .authPage {
-  background: #f7f8fc;
+  background: var(--paper);
 }
 .authLayout {
   gap: 60px;
@@ -1763,3 +1770,39 @@ html[data-telegram] dialog {
 .lessonShare label { display: grid; gap: 4px; max-width: 100%; }
 .lessonShare input { width: 100%; min-width: 0; padding: 8px; }
 .lessonShare span, .lessonShare label { color: rgb(var(--muted)); font-size: .875rem; }
+
+/* Display typography is reserved for page titles; form labels stay in the UI face. */
+.authCompanion h2, .authCard h1, .infoPage h1, .notFoundCard h1 {
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -.045em;
+  line-height: 1.08;
+}
+.authCompanion {
+  background: #202d52;
+  border-radius: 6px;
+  border-top: 5px solid var(--cobalt);
+}
+.authLayout .authCard, .notFoundCard {
+  border-radius: 8px;
+  border-color: var(--rule);
+}
+.infoPage article { background: white; }
+.infoPage section { border-color: var(--rule); }
+.infoPage h2 { font-family: var(--display); font-weight: 500; }
+.siteFooter { border-top: 2px solid var(--ink-solid); }
+.siteFooter nav a, .siteFooter small { color: rgb(var(--muted)); }
+.authCompanion {
+  overflow: hidden;
+  padding: 0 0 28px;
+  border-top: 0;
+}
+.authCover {
+  aspect-ratio: 2.25;
+  background: #d7c7ad url("/findbuddy/editorial/notebook.webp") center 49% / cover;
+}
+.authCompanion > h2, .authCompanion > p {
+  margin-inline: clamp(20px, 3vw, 40px);
+}
+.authCompanion > h2 { margin-top: 28px; }
+.authCompanion > .authPilot { margin-top: 22px; }

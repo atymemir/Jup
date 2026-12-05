@@ -23,7 +23,7 @@ export function ProviderLanding({ business = false }: { business?: boolean }) {
           </Link>
         </nav>
       </header>
-      <section className={st.hero}>
+      <section className={st.hero + " " + st.providerHero}>
         <div>
           <p className={st.eyebrow}>
             {tr(
@@ -67,7 +67,8 @@ export function ProviderLanding({ business = false }: { business?: boolean }) {
           </div>
           <p>{tr("Бесплатный пилот Jup edu · комиссия платформы 0%")}</p>
         </div>
-        <div className={st.stack}>
+        <div className={st.providerCover} aria-hidden="true" />
+        <div className={st.providerFeatures}>
           {(business
             ? [
                 [

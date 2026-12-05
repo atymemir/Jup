@@ -125,15 +125,7 @@ export default async function LandingPage() {
             <span>{tr("Комиссия платформы в пилоте")}</span>
           </div>
         </section>
-        <section className={st.benefits} aria-labelledby="benefits-title">
-          <div className={st.sectionIntro}>
-            <p className={st.eyebrow}>{tr("Поиск, в котором есть смысл")}</p>
-            <h2 id="benefits-title">
-              {tr("Выберите. Договоритесь.")}
-              <br />
-              <span>{tr("Начните заниматься.")}</span>
-            </h2>
-          </div>
+        <section className={st.benefits} aria-label={tr("Как устроены занятия")}>
           <div className={st.benefitGrid}>
             {benefits.map(([icon, title, text]) => (
               <article key={title}>

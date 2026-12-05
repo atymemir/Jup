@@ -171,3 +171,7 @@
   display: flex;
   align-items: center;
 }
+
+.card { border-color: var(--rule); border-top: 4px solid var(--cobalt); border-radius: 8px; }
+.card h1 { font-family: var(--display); font-weight: 500; }
+.intro, .note, .quiet { color: rgb(var(--muted)); }
