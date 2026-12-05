@@ -12,6 +12,8 @@ import {
 import { usePlatformAction } from "./usePlatformAction";
 import { Offerings } from "./Offerings";
 import { OrganizationChat } from "./OrganizationChat";
+import { ShareLesson } from "../lessons/ShareLesson";
+import { enrollment } from "../lib/schedule";
 import { ChoiceCard } from "../ui/SetupControls";
 import { Icon, type IconName } from "../ui/Icon";
 import st from "./platform.module.css";
@@ -281,7 +283,7 @@ export function OrganizationDesk({
                   onClick={() => {
                     if (
                       confirm(
-                        "Исключить преподавателя? Новая запись на его занятия центра закроется. Существующие занятия сохранятся.",
+                        tr("Исключить преподавателя? Новая запись на его занятия центра закроется. Существующие занятия сохранятся."),
                       )
                     )
                       void run(
@@ -534,6 +536,7 @@ export function OrganizationDesk({
                 )}
               </small>
             </div>
+            {g.status === "verified" && !enrollment(slot, null, [], now) && <ShareLesson id={slot.id} />}
             {!slot.enrollment_closed && Date.parse(slot.starts_at) > now && (
               <button
                 className={st.textButton}

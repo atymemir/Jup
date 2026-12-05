@@ -1758,3 +1758,8 @@ html[data-telegram] dialog {
     flex: 1;
   }
 }
+
+.lessonShare { display: grid; justify-items: start; gap: 6px; }
+.lessonShare label { display: grid; gap: 4px; max-width: 100%; }
+.lessonShare input { width: 100%; min-width: 0; padding: 8px; }
+.lessonShare span, .lessonShare label { color: rgb(var(--muted)); font-size: .875rem; }

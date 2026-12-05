@@ -162,7 +162,7 @@ export function TutorReviews({
                   className={st.link}
                   disabled={busy}
                   onClick={() => {
-                    if (confirm("Удалить ваш отзыв?")) void submit("remove");
+                    if (confirm(tr("Удалить ваш отзыв?"))) void submit("remove");
                   }}
                 >
                   {tr("Удалить отзыв")}

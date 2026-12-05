@@ -17,6 +17,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { authLoginHref } from "../lib/authIntent";
 import { api } from "../lib/api";
 import { fetchJson } from "../lib/http";
 import { getSupabase } from "../lib/supabase";
@@ -191,6 +192,28 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
       ? account?.role === "owner" || account?.role === "moderator"
       : account?.role === area;
   if (loading) return <WorkspaceLoading area={area} panel={panel} />;
+  const currentWorkspace = !!data && data.account.id === account?.id && data.account.role === account.role;
+  if (error && !currentWorkspace)
+    return (
+      <main className="auth authCard">
+        <Link href="/"><Brand /></Link>
+        <h1>{tr("Не удалось открыть кабинет.")}</h1>
+        <p role="alert">{tr(error)}</p>
+        <button className="primary" onClick={() => {
+          setLoading(true);
+          void refresh();
+        }}>
+          {tr("Повторить загрузку")}
+        </button>
+        <Link className="secondary" href="/">{tr("Открыть каталог")}</Link>
+      </main>
+    );
+  const accessRole = area === "admin" ? "student" : area;
+  const accessIntent = "workspace/" + area + "/" + (hash || initial);
+  const loginLink = (signup = false) => {
+    const link = authLoginHref(accessIntent, "", false, signup);
+    return link + (link.includes("?") ? "&" : "?") + "role=" + accessRole;
+  };
   if (!account || !expected)
     return (
       <main className={st.public}>
@@ -240,28 +263,14 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
               )}
               <Link
                 className={account ? "secondary" : "primary"}
-                href={
-                  "/login?role=" +
-                  (area === "teacher"
-                    ? "teacher"
-                    : area === "business"
-                      ? "business"
-                      : "student")
-                }
+                href={loginLink()}
               >
                 {tr("Войти")}
               </Link>
               {area !== "admin" && (
                 <Link
                   className={st.textButton}
-                  href={
-                    "/login?mode=signup&role=" +
-                    (area === "teacher"
-                      ? "teacher"
-                      : area === "business"
-                        ? "business"
-                        : "student")
-                  }
+                  href={loginLink(true)}
                 >
                   {tr("Создать аккаунт")}
                 </Link>
@@ -279,6 +288,8 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
         </section>
       </main>
     );
+  if (data && !currentWorkspace)
+    return <WorkspaceLoading area={area} panel={panel} />;
   if (!data)
     return (
       <main className={st.public}>
@@ -308,7 +319,7 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
           key={account.id}
           profile={data.student_profile}
           refresh={refresh}
-          onComplete={(search) => {
+          onComplete={hash.includes("/") ? undefined : (search) => {
             location.assign("/findbuddy?" + search + "#tutors");
           }}
         />
@@ -441,6 +452,7 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
               })),
               { href: "#notifications", label: "Уведомления", icon: "bell" },
               { href: "/", label: "Публичный каталог", icon: "globe" },
+              { href: "/centers", label: "Все учебные центры", icon: "groups" },
               { href: "/telegram", label: "Jup в Telegram", icon: "send" },
             ]}
           />
@@ -737,7 +749,7 @@ function TeacherCenters({
               onClick={() => {
                 if (
                   confirm(
-                    "Выйти из команды? Существующие занятия сохранятся, новая запись закроется.",
+                    tr("Выйти из команды? Существующие занятия сохранятся, новая запись закроется."),
                   )
                 )
                   void run(

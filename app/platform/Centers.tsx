@@ -6,13 +6,18 @@ import { Brand } from "../ui/Brand";
 
 import Link from "next/link";
 import { LanguageSwitcher } from "../i18n/LocaleProvider";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { authLoginHref } from "../lib/authIntent";
 import { api } from "../lib/api";
 import { lessonDate, money, type Catalog } from "../lib/findbuddy";
-import { type PlatformDashboard, type Account } from "../lib/platform";
+import { roleHome, type PlatformDashboard, type Account } from "../lib/platform";
 import { OrganizationChat } from "./OrganizationChat";
 import { ReportProfile } from "./ReportProfile";
 import st from "./platform.module.css";
+function watchHash(change: () => void) {
+  window.addEventListener("hashchange", change);
+  return () => window.removeEventListener("hashchange", change);
+}
 export function Centers({ id }: { id?: string }) {
   const { t: tr, locale: uiLocale } = useJupLocale();
 
@@ -20,28 +25,42 @@ export function Centers({ id }: { id?: string }) {
   const [data, setData] = useState<PlatformDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [chat, setChat] = useState(false);
+  const chat = useSyncExternalStore(watchHash, () => window.location.hash === "#chat", () => false);
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(Date.now);
-  const refresh = useCallback(
-    () =>
-      api<Catalog>("")
-        .then(async (catalog) => {
-          setCatalog(catalog);
-          const v = await api<{ account: Account | null }>("viewer");
-          if (v.account?.role === "student")
-            setData(await api<PlatformDashboard>("platform"));
-          else setData(null);
-          setError("");
-        })
-        .catch((e) =>
-          setError(
-            e instanceof Error ? e.message : "Не удалось загрузить центры.",
-          ),
-        )
-        .finally(() => setLoading(false)),
-    [],
-  );
+  const [viewer, setViewer] = useState<Account | null>(null);
+  const [viewerLoading, setViewerLoading] = useState(true);
+  const [viewerError, setViewerError] = useState("");
+  const version = useRef(0);
+  const refresh = useCallback(async () => {
+    const current = ++version.current;
+    await Promise.all([
+      api<Catalog>("").then(result => {
+        if (version.current !== current) return;
+        setCatalog(result);
+        setError("");
+      }).catch(error => {
+        if (version.current === current) setError(error instanceof Error ? error.message : "Не удалось загрузить центры.");
+      }).finally(() => {
+        if (version.current === current) setLoading(false);
+      }),
+      api<{ account: Account | null }>("viewer").then(async ({ account }) => {
+        if (version.current !== current) return;
+        setViewer(account);
+        setData(previous => previous?.account.id === account?.id && account?.role === "student" ? previous : null);
+        const workspace = id && account?.role === "student" ? await api<PlatformDashboard>("platform") : null;
+        if (version.current !== current) return;
+        setData(workspace);
+        setViewerError("");
+      }).catch(error => {
+        if (version.current !== current) return;
+        setData(null);
+        setViewerError(error instanceof Error ? error.message : "Не удалось открыть кабинет.");
+      }).finally(() => {
+        if (version.current === current) setViewerLoading(false);
+      }),
+    ]);
+  }, [id]);
   useEffect(() => {
     void refresh();
     const timer = setInterval(() => setNow(Date.now()), 30000);
@@ -58,6 +77,15 @@ export function Centers({ id }: { id?: string }) {
   const offerings = catalog.tutors
     .flatMap((t) => t.offerings ?? [])
     .filter((o) => o.organization_id === id);
+  const term = query.trim().toLocaleLowerCase();
+  const centers = (catalog.organizations ?? []).filter(center => {
+    if (!term) return true;
+    const courses = catalog.tutors.flatMap(tutor => tutor.offerings ?? [])
+      .filter(course => course.organization_id === center.id);
+    return [center.name, center.description, center.city, tr(center.city),
+      ...courses.flatMap(course => [course.title, course.subject, tr(course.subject), course.exam, tr(course.exam)])]
+      .some(value => value.toLocaleLowerCase().includes(term));
+  });
   return (
     <main className={st.public}>
       <header className={st.publicHeader}>
@@ -68,8 +96,8 @@ export function Centers({ id }: { id?: string }) {
         <nav>
           <Link href="/">{tr("Преподаватели и занятия")}</Link>
           <Link href="/for-centers">{tr("Для центров")}</Link>
-          <Link href={data ? "/student" : "/login"}>
-            {tr(data ? tr("Мои занятия") : tr("Войти"))}
+          <Link href={viewer ? roleHome(viewer.role).replace(/^\/findbuddy/, "") : "/login"}>
+            {tr(viewer ? "В свой кабинет" : "Войти")}
           </Link>
         </nav>
       </header>
@@ -126,7 +154,7 @@ export function Centers({ id }: { id?: string }) {
             </a>
           )}
           <div className={st.actions}>
-            <button className="primary" onClick={() => setChat(!chat)}>
+            <button className="primary" aria-expanded={chat} onClick={() => { window.location.hash = chat ? "" : "chat"; }}>
               {tr(chat ? tr("Скрыть переписку") : tr("Задать вопрос центру"))}
             </button>
             <a className={st.textButton} href="#center-slots">
@@ -134,7 +162,9 @@ export function Centers({ id }: { id?: string }) {
             </a>
           </div>
           {chat &&
-            (data ? (
+            (viewerLoading && !data ? <LoadingState compact /> : viewerError ? (
+              <p className={st.error} role="alert">{tr(viewerError)} <button onClick={() => { setViewerLoading(true); void refresh(); }}>{tr("Повторить")}</button></p>
+            ) : data ? (
               <OrganizationChat
                 data={data}
                 refresh={refresh}
@@ -144,7 +174,7 @@ export function Centers({ id }: { id?: string }) {
               <p className={st.notice}>
                 {tr("Для переписки нужен аккаунт ученика.")}
                 {tr(" ")}
-                <Link href="/login?role=student">{tr("Войти")}</Link>
+                <Link href={authLoginHref("center-chat/" + g.id)}>{tr("Войти")}</Link>
               </p>
             ))}
           <section className={st.stack}>
@@ -194,7 +224,7 @@ export function Centers({ id }: { id?: string }) {
               slots.map((s) => (
                 <article key={s.id} className={st.listRow}>
                   <div>
-                    <strong>{s.title}</strong>
+                    <strong><Link href={"/lessons/" + s.id}>{s.title}</Link></strong>
                     <p>
                       {tr(lessonDate(s.starts_at, uiLocale))} · UTC+5 ·{" "}
                       {tr(s.language)}
@@ -255,13 +285,7 @@ export function Centers({ id }: { id?: string }) {
             />
           </label>
           <div className={st.tileGrid}>
-            {catalog.organizations
-              ?.filter((g) =>
-                (g.name + " " + g.city + " " + g.description)
-                  .toLocaleLowerCase()
-                  .includes(query.toLocaleLowerCase()),
-              )
-              .map((g) => (
+            {centers.map((g) => (
                 <article className={st.tile} key={g.id}>
                   <Logo name={g.name} image={g.logo} />
                   <span className={st.pill}>{tr("Профиль проверен")}</span>
@@ -275,6 +299,12 @@ export function Centers({ id }: { id?: string }) {
                 </article>
               ))}
           </div>
+          {term && !centers.length && !!catalog.organizations?.length && (
+            <div className={st.empty} role="status">
+              <h2>{tr("По вашему запросу центры не найдены")}</h2>
+              <button className="secondary" onClick={() => setQuery("")}>{tr("Сбросить поиск")}</button>
+            </div>
+          )}
           {!catalog.organizations?.length && (
             <div className={st.empty}>
               <h2>{tr("Первые центры проходят проверку")}</h2>

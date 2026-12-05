@@ -22,6 +22,7 @@ import { ChoiceCard, SetupProgress } from "../ui/SetupControls";
 import { Icon, type IconName } from "../ui/Icon";
 import {
   authDestination,
+  workspaceDestination,
   authEmailRedirect,
   currentAuthIntent,
 } from "../lib/authIntent";
@@ -98,7 +99,11 @@ export default function Login() {
       location.assign("/findbuddy/invite?token=" + invite);
       return;
     }
-    if (actual === "student" && pending && !pending.startsWith("tab/teacher"))
+    const workspace = workspaceDestination(actual, pending);
+    if (workspace) location.assign(workspace);
+    else if (pending?.startsWith("workspace/") || pending?.startsWith("center-chat/"))
+      location.assign(roleHome(actual));
+    else if (actual === "student" && pending && !pending.startsWith("tab/teacher"))
       location.assign(authDestination(actual, pending, window.location.search));
     else if (actual === "teacher" && pending?.startsWith("tab/teacher"))
       location.assign(authDestination(actual, pending, window.location.search));

@@ -39,6 +39,8 @@ export function WorkspaceSearch({
         }
         event.preventDefault();
         focusSearch.current = true;
+        setQuery("");
+        setSelected(0);
         setOpen((value) => !value);
       }
     };
@@ -64,11 +66,13 @@ export function WorkspaceSearch({
         type="button"
         className={st.trigger}
         onClick={() => launch()}
+        aria-label={t("Быстрый переход")}
+        aria-expanded={open}
         aria-haspopup="dialog"
       >
         <Icon name="search" size={17} />
         <span>{t("Быстрый переход")}</span>
-        <kbd>⌘ K</kbd>
+        <kbd>Ctrl / ⌘ K</kbd>
       </button>
       <button
         type="button"
@@ -121,6 +125,7 @@ export function WorkspaceSearch({
             aria-label={t("Найти раздел…")}
             aria-controls="workspace-search-results"
             onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || !matches.length) return;
               if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
                 const next =
@@ -177,9 +182,14 @@ export function WorkspaceSearch({
             </Link>
           ))}
           {!matches.length && (
-            <p className={st.empty} role="status">
-              {t("Раздел не найден. Попробуйте другое название.")}
-            </p>
+            <div className={st.empty} role="status">
+              <p>{t("Раздел не найден. Попробуйте другое название.")}</p>
+              <button type="button" className="secondary" onClick={() => {
+                setQuery("");
+                setSelected(0);
+                input.current?.focus();
+              }}>{t("Сбросить поиск")}</button>
+            </div>
           )}
         </nav>
         <footer>
