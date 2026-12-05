@@ -645,18 +645,15 @@
 }
 @media (max-width: 700px) {
   .quickActions > button {
-    font-size: 0.7rem;
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
   }
   .nextActions {
-    flex-wrap: nowrap;
-    gap: 16px;
+    gap: 8px 16px;
   }
-  .nextActions :global(.primary) {
-    padding-inline: 13px;
-    font-size: 0.7rem;
-    gap: 9px;
-  }
+  .nextActions :global(.primary),
   .nextActions > button:last-child:not(:first-child) {
-    font-size: 0.67rem;
+    min-height: 44px;
+    font-size: 0.8125rem;
   }
 }
