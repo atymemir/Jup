@@ -9,6 +9,7 @@ import { notificationContent } from "../lib/notifications";
 import { Icon } from "../ui/Icon";
 import { LoadingState } from "../ui/LoadingState";
 import type { NotificationState } from "./useNotifications";
+import { DeliverySettings } from "./DeliverySettings";
 import st from "./notifications.module.css";
 const date = (language: "ru" | "kk" | "en") =>
   dateFormatter(language, {
@@ -53,6 +54,7 @@ export function Notifications({
           <Icon name="bell" size={32} />
         </span>
       </header>
+      <DeliverySettings />
       <div className={st.toolbar}>
         <div role="group" aria-label={tr("Показать уведомления")}>
           <button

@@ -1,3 +1,6 @@
+import { after } from "next/server";
+import { deliverEvents } from "../../../server/externalDelivery";
+import { scheduleNotification } from "../../../server/notificationDelivery.mjs";
 import { handleTelegram } from "../../../server/telegramBot";
 import {
   acknowledgeTelegram,
@@ -52,7 +55,7 @@ export async function POST(req: Request) {
         return data;
       },
       async reply(chat, booking, body, updateId) {
-        const { data, error } = await db.rpc("fb_bot_message", {
+        const { error } = await db.rpc("fb_bot_message", {
           p_chat_id: chat,
           p_booking_id: booking,
           p_body: body,
@@ -60,27 +63,7 @@ export async function POST(req: Request) {
         });
         if (error?.code === "P0001") return error.message;
         if (error) throw error;
-        if (data) {
-          const { data: recipient } = await db
-            .from("fb_telegram")
-            .select("chat_id")
-            .eq("chat_id", data)
-            .eq("notices_enabled", true)
-            .maybeSingle();
-          if (recipient?.chat_id)
-            await sendTelegram(
-              recipient.chat_id,
-              "Новое сообщение в чате занятия.",
-              [
-                [
-                  {
-                    text: "Открыть чат",
-                    url: findbuddyUrl("#account/chat/" + booking),
-                  },
-                ],
-              ],
-            ).catch(() => {});
-        }
+        scheduleNotification(after, () => deliverEvents(), () => console.warn("Jup notification delivery failed."));
         return null;
       },
     });

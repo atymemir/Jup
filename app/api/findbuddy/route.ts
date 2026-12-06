@@ -1,9 +1,5 @@
 import { classroomActions, videoTicket } from "../../server/classroom";
-import {
-  notifyOffer,
-  notifyLesson,
-  notifyDirect,
-} from "../../server/offerNotice";
+import { botConfigured, deliverEvents, emailConfigured } from "../../server/externalDelivery";
 import { localOrigin, previewAllowed, previewData } from "../../server/preview";
 import { createClient } from "@supabase/supabase-js";
 import { after, NextResponse } from "next/server";
@@ -13,9 +9,9 @@ import { mutationBodyLimit, MAX_MUTATION_BODY } from "../../lib/mutationLimits";
 
 export const maxDuration = 30;
 const headers = { "Cache-Control": "private, no-store" };
-function queueNotice(notify: () => Promise<unknown>) {
-  scheduleNotification(after, notify, () =>
-    console.warn("Jup Telegram notification delivery failed."),
+function queueNotice() {
+  scheduleNotification(after, () => deliverEvents(), () =>
+    console.warn("Jup notification delivery failed."),
   );
 }
 function client(token?: string) {
@@ -201,6 +197,7 @@ export async function POST(req: Request) {
       ...classroomActions,
       "platform",
       "notifications",
+      "delivery_settings",
       "save_profile",
       "inbox",
       "review",
@@ -233,6 +230,17 @@ export async function POST(req: Request) {
       );
     if (raw.length > mutationBodyLimit(body.action, body.data))
       return new Response(null, { status: 413 });
+    if (body.action === "delivery_settings") {
+      if (body.data.email === true && (!emailConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY))
+        return NextResponse.json({ error: "Отправка писем пока недоступна." }, { status: 503, headers });
+      const { data, error } = await client(token).rpc("fb_delivery_settings", {
+        p_email: body.data.email ?? null, p_notices: body.data.notices ?? null, p_reminders: body.data.reminders ?? null, p_locale: body.data.locale ?? null, p_test: body.data.test === true,
+      });
+      if (!error && body.data.test === true) queueNotice();
+      return error ? failure(error, "notifications") : NextResponse.json({
+        ...data, emailAvailable: emailConfigured() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY), telegramAvailable: botConfigured(),
+      }, { headers });
+    }
     if (body.action === "notifications") {
       const { data, error } = await client(token).rpc("fb_notifications", {
         p_action: body.data.action ?? "list",
@@ -247,12 +255,14 @@ export async function POST(req: Request) {
         p_action: body.data.action,
         p_data: body.data,
       });
+      if (!error && ["organization_save", "org_send", "accept_invite", "moderate", "report", "resolve_report"].includes(body.data.action)) queueNotice();
       return error ? failure(error) : NextResponse.json(data, { headers });
     }
     if (body.action === "lesson_outcome") {
       const { data, error } = await client(token).rpc("fb_lesson_outcome", {
         p_data: body.data,
       });
+      if (!error) queueNotice();
       return error ? failure(error) : NextResponse.json(data, { headers });
     }
     if (body.action === "review") {
@@ -269,7 +279,7 @@ export async function POST(req: Request) {
       });
       if (error) return failure(error);
       if (body.data.action === "send" && data.new_message)
-        queueNotice(() => notifyDirect(data.id, user.id));
+        queueNotice();
       return NextResponse.json(data, { headers });
     }
     if (body.action === "initial_name") {
@@ -284,6 +294,7 @@ export async function POST(req: Request) {
       const { data, error } = await client(token).rpc("fb_save_profile", {
         p_data: body.data,
       });
+      if (!error) queueNotice();
       return error ? failure(error) : NextResponse.json(data, { headers });
     }
     const botName = process.env.FINDBUDDY_TELEGRAM_BOT_USERNAME;
@@ -307,7 +318,7 @@ export async function POST(req: Request) {
         p_data: body.data,
       });
       if (error) return failure(error);
-      queueNotice(() => notifyLesson(body.action, body.data.id, user.id));
+      if (!["video_access", "read_chat", "calendar_enable", "calendar_disable"].includes(body.action)) queueNotice();
       return NextResponse.json(
         body.action === "video_access" ? await videoTicket(data) : data,
         { headers },
@@ -334,12 +345,7 @@ export async function POST(req: Request) {
       p_data: body.data,
     });
     if (error) return failure(error);
-    if (["join", "accept", "cancel"].includes(body.action) && data?.id)
-      queueNotice(() => notifyLesson(body.action, data.id, user.id));
-    if (body.action === "message" && data?.id)
-      queueNotice(() => notifyLesson("message", body.data.booking_id, user.id));
-    if (body.action === "offer" && data?.id)
-      queueNotice(() => notifyOffer(data.id, user.id));
+    if (!["telegram_link", "telegram_unlink"].includes(body.action)) queueNotice();
     return NextResponse.json(
       body.action === "telegram_link"
         ? { url: `https://t.me/${botName}?start=${data.token}` }

@@ -231,6 +231,9 @@ export async function handleTelegram(update: Update, bot: BotServices) {
           ),
         ],
         [
+          linkTo("Каналы уведомлений", "#notifications"),
+        ],
+        [
           commandButton("Отключить Telegram", "/unlink"),
           commandButton("Меню", "/menu"),
         ],

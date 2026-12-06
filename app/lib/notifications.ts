@@ -4,6 +4,7 @@ import type { IconName } from "../ui/Icon";
 export type Notification = { id: number; kind: string; entity_id: string; context?: string; created_at: string; read_at: string | null };
 export type NotificationList = { items: Notification[]; unread: number };
 const content: Record<string, [string, string, string, IconName]> = {
+ channel_test: ["Проверка уведомлений Jup edu", "Канал уведомлений подключён.", "Открыть настройки", "bell"],
  lesson_outcome: ["Участник подтвердил проведение урока", "Проверьте результат и оставьте свой ответ после окончания занятия.", "Открыть результат урока", "check"],
  lesson_problem: ["Участник сообщил о проблеме с уроком", "Посмотрите подробности в карточке занятия и обсудите решение.", "Разобраться с проблемой", "requests"],
  teacher_review: ["Новая анкета на проверку", "Преподаватель ожидает решения команды.", "Проверить анкету", "teacher"],
@@ -39,7 +40,8 @@ export function notificationContent(item: Notification, role: Account["role"], h
  const valid = /^[a-f0-9-]{36}$/i.test(item.entity_id);
  let hash = "";
  if (item.kind === "report_resolved") return { title, description, action, icon, href: "/guide#questions" };
- if (item.kind === "teacher_review" || item.kind === "organization_review") hash = "queue";
+ if (item.kind === "channel_test") hash = "notifications";
+ else if (item.kind === "teacher_review" || item.kind === "organization_review") hash = "queue";
  else if (item.kind === "report_received") hash = "reports";
  else if (item.kind === "invitation_accepted") hash = role === "business" ? "team" : "staff";
  else if (item.kind === "organization_message") hash = role === "business" ? "messages" : "centers";

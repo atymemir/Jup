@@ -336,7 +336,7 @@ export default function AppEntry({ area = "public" }: { area?: Area }) {
   );
   let content;
   if (panel === "notifications")
-    content = <Notifications state={notifications} role={account.role} />;
+    content = <Notifications key={account.id} state={notifications} role={account.role} />;
   else if (area === "business")
     content = <OrganizationDesk data={data} panel={panel} refresh={refresh} />;
   else if (area === "admin")
