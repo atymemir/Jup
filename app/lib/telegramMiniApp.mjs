@@ -6,6 +6,7 @@ export function miniAppScreen(value) {
     [
       "home",
       "catalog",
+      "notifications",
       "lessons",
       "schedule",
       "messages",
@@ -25,6 +26,7 @@ export function screenFromSuffix(suffix = "") {
   if (!suffix || suffix === "/") return "catalog";
   if (suffix === "#account/calendar") return "schedule";
   if (suffix === "#account") return "lessons";
+  if (suffix === "#notifications") return "notifications";
   if (suffix === "#messages") return "messages";
   if (suffix === "#requests") return "requests";
   if (suffix === "#profile") return "profile";
@@ -148,10 +150,12 @@ export function telegramAppLink(base, target) {
   )
     return null;
   try {
-    return telegramMiniAppUrl(
-      root,
-      screenFromSuffix(target.slice(root.length)),
-    );
+    const suffix = target.slice(root.length);
+    const section = suffix.replace(/^\/(?:teacher|student|business|admin)(?=#)/, "");
+    const screen = screenFromSuffix(section);
+    // Preserve other role-specific web links (team, moderation, help).
+    if (screen === "home" && section !== "/telegram") return null;
+    return telegramMiniAppUrl(root, screen);
   } catch {
     return null;
   }

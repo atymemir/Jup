@@ -211,6 +211,9 @@ export function database() {
             "utf8",
           ),
         );
+      const delivery = await db.query<{ ready: string | null }>("select to_regclass('public.fb_delivery_queue') as ready");
+      if (!delivery.rows[0].ready)
+        await db.exec(await readFile("supabase/sql/20261205000000_findbuddy_delivery.sql", "utf8"));
       return db;
     })
     .catch((error) => {
@@ -416,6 +419,11 @@ export async function previewData(
     await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [
       user ?? "",
     ]);
+    if (action === "delivery_settings") {
+      const result = await tx.query<{ v: object }>("select fb_delivery_settings($1,$2,$3,$4) v",
+        [data.email ?? null, data.notices ?? null, data.reminders ?? null, data.locale ?? null]);
+      return { ...result.rows[0].v, emailAvailable: false, telegramAvailable: false };
+    }
     if (view === "notifications" || action === "notifications")
       return (
         await tx.query<{ v: object }>(

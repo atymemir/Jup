@@ -233,3 +233,18 @@
   color: rgb(var(--accent));
   margin: 0 0 8px;
 }
+
+.channels {
+  margin-block: 16px;
+  padding: 14px 20px;
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--border));
+  border-radius: 12px;
+}
+.channels summary { cursor: pointer; font-weight: 600; }
+.channels fieldset { display: grid; justify-items: start; gap: 10px; margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
+.channelTitle { padding: 0; margin: 8px 0; font-size: 1rem; }
+.channels label { display: flex; align-items: baseline; gap: 10px; cursor: pointer; }
+.channels input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: rgb(var(--accent)); }
+.channels p { color: rgb(var(--muted)); font-size: .875rem; }
+.channels button { color: rgb(var(--accent)); }

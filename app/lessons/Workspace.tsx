@@ -1,4 +1,5 @@
 "use client";
+import { DeliverySettings } from "../notifications/DeliverySettings";
 import { useLocale as useJupLocale } from "../i18n/LocaleProvider";
 
 import { TextEditor } from "../authoring/TextEditor";
@@ -653,6 +654,7 @@ export function Workspace({
           {tr("В календарь")}
         </button>
       </div>
+      {booking.status !== "cancelled" && starts > now && <DeliverySettings key={user} />}
       {teacher && (
         <StudentContext key={booking.student_id} id={booking.student_id} />
       )}

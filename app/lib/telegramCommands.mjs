@@ -8,6 +8,7 @@ export const telegramCommands = [
   { command: "requests", description: "Заявки" },
   { command: "profile", description: "Моя анкета" },
   { command: "catalog", description: "Найти преподавателя" },
+  { command: "notifications", description: "Мои уведомления" },
   { command: "settings", description: "Уведомления и напоминания" },
   { command: "help", description: "Помощь" },
 ];
@@ -23,6 +24,7 @@ export const telegramShortcuts = new Map([
     button: "Открыть расписание",
     suffix: "#account/calendar",
   }],
+  ["/notifications", { text: "Ваши события и настройки доставки.", button: "Открыть уведомления", suffix: "#notifications" }],
   ["/requests", {
     text: "Ваши заявки в Jup.",
     button: "Открыть заявки",

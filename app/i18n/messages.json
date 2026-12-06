@@ -7946,5 +7946,105 @@
   "По вашему запросу центры не найдены": {
     "kk": "Сұрауыңыз бойынша орталықтар табылмады",
     "en": "No centers match your search"
+  },
+  "Куда приходят уведомления": {
+    "kk": "Хабарландыру арналары",
+    "en": "Notification channels"
+  },
+  "Сообщения и события в Telegram": {
+    "kk": "Telegram-дағы хабарламалар мен оқиғалар",
+    "en": "Messages and events in Telegram"
+  },
+  "Напомнить за час и за 15 минут": {
+    "kk": "Бір сағат және 15 минут бұрын еске салу",
+    "en": "Remind me one hour and 15 minutes before lessons"
+  },
+  "Открыть бота и нажать Start": {
+    "kk": "Ботты ашып, Start түймесін басыңыз",
+    "en": "Open the bot and press Start"
+  },
+  "Проверить подключение": {
+    "kk": "Қосылымды тексеру",
+    "en": "Check connection"
+  },
+  "Получить новую ссылку": {
+    "kk": "Жаңа сілтеме алу",
+    "en": "Get a new link"
+  },
+  "Бот пока недоступен в этой версии.": {
+    "kk": "Бұл нұсқада бот әзірше қолжетімсіз.",
+    "en": "The bot is currently unavailable in this version."
+  },
+  "Получать письма, когда Telegram недоступен или выключен": {
+    "kk": "Telegram қолжетімсіз немесе өшірулі болса, хат алу",
+    "en": "Email me when Telegram is unavailable or turned off"
+  },
+  "Отправка писем пока недоступна.": {
+    "kk": "Хат жіберу әзірше қолжетімсіз.",
+    "en": "Email delivery is currently unavailable."
+  },
+  "Подтвердите почту в аккаунте.": {
+    "kk": "Аккаунтыңыздағы поштаны растаңыз.",
+    "en": "Verify the email address on your account."
+  },
+  "Письма о событиях и напоминание за час до урока приходят на подтверждённый адрес.": {
+    "kk": "Оқиғалар туралы хаттар мен сабаққа бір сағат қалғанда еске салу расталған мекенжайға келеді.",
+    "en": "Event emails and a reminder an hour before the lesson go to your verified address."
+  },
+  "Сначала подключите Telegram.": {
+    "kk": "Алдымен Telegram-ды қосыңыз.",
+    "en": "Connect Telegram first."
+  },
+  "Не удалось загрузить настройки.": {
+    "kk": "Баптаулар жүктелмеді.",
+    "en": "Could not load your settings."
+  },
+  "Не удалось сохранить настройки.": {
+    "kk": "Баптаулар сақталмады.",
+    "en": "Could not save your settings."
+  },
+  "Если включить письма о занятиях, Resend получит подтверждённый адрес и текст уведомления. Отключить письма можно в настройках уведомлений.": {
+    "kk": "Сабақ туралы хаттарды қоссаңыз, Resend расталған мекенжай мен хабарландыру мәтінін алады. Хаттарды хабарландыру баптауларында өшіруге болады.",
+    "en": "If you enable lesson emails, Resend receives your verified email address and the notification text. You can turn off emails in notification settings."
+  },
+  "Скоро начнётся занятие": {
+    "kk": "Сабақ жақында басталады",
+    "en": "Your lesson starts soon"
+  },
+  "Настройки уведомлений": {
+    "kk": "Хабарландыру баптаулары",
+    "en": "Notification settings"
+  },
+  "Проверить доставку": {
+    "kk": "Жеткізуді тексеру",
+    "en": "Test delivery"
+  },
+  "Сервис принял пробное уведомление. Проверьте Telegram или почту.": {
+    "kk": "Сервис сынақ хабарландыруын қабылдады. Telegram немесе поштаңызды тексеріңіз.",
+    "en": "The service accepted your test notification. Check Telegram or your inbox."
+  },
+  "Пробное уведомление не доставлено. Проверьте подключение и повторите.": {
+    "kk": "Сынақ хабарландыруы жеткізілмеді. Қосылымды тексеріп, қайталаңыз.",
+    "en": "The test notification could not be delivered. Check your connection and try again."
+  },
+  "Пробное уведомление в очереди.": {
+    "kk": "Сынақ хабарландыруы кезекте.",
+    "en": "Your test notification is queued."
+  },
+  "Сначала включите канал уведомлений.": {
+    "kk": "Алдымен хабарландыру арнасын қосыңыз.",
+    "en": "Enable a notification channel first."
+  },
+  "Проверка уведомлений Jup edu": {
+    "kk": "Jup edu хабарландыруларын тексеру",
+    "en": "Jup edu notification test"
+  },
+  "Канал уведомлений подключён.": {
+    "kk": "Хабарландыру арнасы қосылды.",
+    "en": "Your notification channel is connected."
+  },
+  "Открыть настройки": {
+    "kk": "Баптауларды ашу",
+    "en": "Open settings"
   }
 }
